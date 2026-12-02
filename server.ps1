@@ -43,6 +43,7 @@ $StatePath   = Join-Path $DataDir "state.json"
 $DefaultPath = Join-Path $DataDir "state.default.json"
 $DefaultSchoolPath = Join-Path $DataDir "state.default.school.json"
 $DefaultGeneralPath = Join-Path $DataDir "state.default.general.json"
+$DefaultChristmasPath = Join-Path $DataDir "state.default.christmas.json"
 $DefaultL3Path = Join-Path $DataDir "state.default.l3.json"
 $UploadsDir  = Join-Path $DataDir "uploads"
 
@@ -64,6 +65,7 @@ $G.StatePath   = $StatePath
 $G.DefaultPath = $DefaultPath
 $G.DefaultSchoolPath = $DefaultSchoolPath
 $G.DefaultGeneralPath = $DefaultGeneralPath
+$G.DefaultChristmasPath = $DefaultChristmasPath
 $G.DefaultL3Path = $DefaultL3Path
 $G.UploadsDir  = $UploadsDir
 $G.Token       = $Token
@@ -71,10 +73,11 @@ $G.ProfileKeys = @("settings", "events", "results", "onair", "sports", "tally")
 # product axis (settings.app): "sports" | "general" -- higher than the mode axis.
 # The inactive product parks at State.parkedApp[<app>] (distinct from State.parked
 # which is the mode axis and belongs to the sports product's own profile).
-$G.Apps = @("sports", "general")
-$G.AllProfileKeys = @("settings", "events", "results", "onair", "sports", "tally", "parked", "lowers")
+$G.Apps = @("sports", "general", "christmas")
+$G.AllProfileKeys = @("settings", "events", "results", "onair", "sports", "tally", "parked", "lowers", "christmas")
 $G.SportsProfileKeys  = @("settings", "events", "results", "onair", "sports", "tally", "parked")
 $G.GeneralProfileKeys = @("settings", "onair", "lowers")
+$G.ChristmasProfileKeys = @("settings", "onair", "christmas")
 # Second CG channel (State.l3) -- custom Lower Third / Bar generator.
 # Deliberately NOT in ProfileKeys nor AllProfileKeys, so setApp / setMode /
 # resetState never touch it (it survives switches just like parkedApp). That is
@@ -147,10 +150,12 @@ $Lib = {
 
   # profile key set / seed path for a product (settings.app)
   function Get-AppProfileKeys([string]$app) {
+    if ($app -eq "christmas") { return $script:G.ChristmasProfileKeys }
     if ($app -eq "general") { return $script:G.GeneralProfileKeys }
     return $script:G.SportsProfileKeys
   }
   function Get-AppDefaultPath([string]$app) {
+    if ($app -eq "christmas") { return $script:G.DefaultChristmasPath }
     if ($app -eq "general") { return $script:G.DefaultGeneralPath }
     return $script:G.DefaultPath
   }
@@ -245,6 +250,17 @@ $Lib = {
     if ($st -and -not $st.ContainsKey("mode")) { $st["mode"] = "house"; $changed++ }
     # default product (every pre-existing state = the sports product)
     if ($st -and -not $st.ContainsKey("app")) { $st["app"] = "sports"; $changed++ }
+    if ($st -and [string]$st["app"] -ne "christmas" -and $script:G.State.ContainsKey("christmas")) {
+      if (-not $script:G.State["parkedApp"]) { $script:G.State["parkedApp"] = @{} }
+      $parked = $script:G.State["parkedApp"]
+      if (-not $parked["christmas"]) {
+        $parked["christmas"] = @{ settings = @{ theme = "default"; animMs = 450 }; onair = @{} }
+      }
+      $parked["christmas"]["christmas"] = $script:G.State["christmas"]
+      $parked["christmas"]["christmas"]["onair"] = $null
+      [void]$script:G.State.Remove("christmas")
+      $changed++
+    }
     # This file must stay ASCII-only (see CLAUDE.md), so the Thai sport names are
     # built from Unicode code points:  0E1F 0E38 0E15 0E0B 0E2D 0E25 = "futsal" in Thai,
     #                                  0E1F 0E38 0E15 0E1A 0E2D 0E25 = "football" in Thai.
@@ -303,6 +319,9 @@ $Lib = {
     [System.Threading.Monitor]::Enter($script:G.Lock)
     try {
       $action = [string]$cmd["action"]
+      if ($action.StartsWith("xmas") -and [string]$script:G.State["settings"]["app"] -ne "christmas") {
+        throw "select Christmas product first"
+      }
       $onair  = $script:G.State["onair"]
 
       switch ($action) {
@@ -416,7 +435,8 @@ $Lib = {
           $parked    = $script:G.State["parked"]
           $parkedApp = $script:G.State["parkedApp"]
           $gcCand = Get-SettingsUploadNames $script:G.State["settings"]
-          $seedPath = if ($app -eq "general") { $script:G.DefaultGeneralPath }
+          $seedPath = if ($app -eq "christmas") { $script:G.DefaultChristmasPath }
+                      elseif ($app -eq "general") { $script:G.DefaultGeneralPath }
                       elseif ($mode -eq "school") { $script:G.DefaultSchoolPath }
                       else { $script:G.DefaultPath }
           $seed = Read-JsonFile $seedPath
@@ -436,7 +456,7 @@ $Lib = {
         }
         "setApp" {
           $newApp = [string]$cmd["app"]
-          if ($newApp -ne "sports" -and $newApp -ne "general") { throw "bad app: $newApp" }
+          if ($script:G.Apps -notcontains $newApp) { throw "bad app: $newApp" }
           $oldApp = [string]$script:G.State["settings"]["app"]; if (-not $oldApp) { $oldApp = "sports" }
           if ($newApp -ne $oldApp) {
             if (-not $script:G.State.ContainsKey("parkedApp")) { $script:G.State["parkedApp"] = New-Dict }
@@ -466,6 +486,7 @@ $Lib = {
             # hide every on-air slot so a stale graphic can't linger after a product switch
             $oa = $script:G.State["onair"]
             if ($oa) { foreach ($sk in @($oa.Keys)) { if ($oa[$sk]) { $oa[$sk]["visible"] = $false } } }
+            if ($newApp -eq "christmas") { $script:G.State["christmas"]["onair"] = $null }
           }
         }
         "setLowers" { $script:G.State["lowers"] = $cmd["lowers"] }
@@ -629,6 +650,13 @@ $Lib = {
           $x["results"] = @($x["results"] | Where-Object { [string]$_["id"] -ne [string]$cmd["id"] })
         }
         "xmasSetItems" { (Get-Xmas)["items"] = $cmd["items"] }
+        "xmasSetSettings" {
+          $ms = [int]$cmd["animMs"]
+          if ($ms -lt 0 -or $ms -gt 2000) { throw "animMs must be 0..2000" }
+          $x = Get-Xmas
+          if (-not $x["settings"]) { $x["settings"] = @{} }
+          $x["settings"]["animMs"] = $ms
+        }
         "xmasAir" {
           $x = Get-Xmas
           $kind = [string]$cmd["kind"]
@@ -819,6 +847,17 @@ $Lib = {
         if ($appProf -is [System.Collections.IDictionary]) {
           foreach ($n in (Get-SettingsUploadNames $appProf["settings"])) { [void]$set.Add($n) }
           Add-ParkedUploadNames $set $appProf["parked"]
+          $cx = $appProf["christmas"]
+          if ($cx -and $cx["activities"]) {
+            foreach ($act in $cx["activities"].Values) {
+              foreach ($prize in @($act["prizes"])) {
+                $n = Get-UploadName $prize["image"]; if ($n) { [void]$set.Add($n) }
+              }
+            }
+            foreach ($result in @($cx["results"])) {
+              $n = Get-UploadName $result["prize"]["image"]; if ($n) { [void]$set.Add($n) }
+            }
+          }
         }
       }
     }

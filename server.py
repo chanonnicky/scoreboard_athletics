@@ -34,6 +34,7 @@ STATE_PATH = os.path.join(DATA, "state.json")
 DEFAULT_STATE_PATH = os.path.join(DATA, "state.default.json")
 DEFAULT_SCHOOL_STATE_PATH = os.path.join(DATA, "state.default.school.json")
 DEFAULT_GENERAL_STATE_PATH = os.path.join(DATA, "state.default.general.json")
+DEFAULT_CHRISTMAS_STATE_PATH = os.path.join(DATA, "state.default.christmas.json")
 DEFAULT_L3_STATE_PATH = os.path.join(DATA, "state.default.l3.json")
 UPLOADS = os.path.join(DATA, "uploads")
 MEDIAMTX_YML = os.path.join(ROOT, "mediamtx.yml")
@@ -48,10 +49,10 @@ MODES = ("house", "school")
 #   "sports"  = CG งานกีฬา (กรีฑา + โมดูลกีฬา) — ทุกอย่างเดิม
 #   "general" = CG งานทั่วไป — ตัวสร้าง Lower Third สด
 # ผลิตภัณฑ์ที่ไม่ได้ใช้ถูก park ที่ STATE["parkedApp"][<app>] (คนละตัวกับ STATE["parked"] ของ mode)
-APPS = ("sports", "general")
+APPS = ("sports", "general", "christmas")
 # ทุก key ที่อาจเป็นของ profile ผลิตภัณฑ์ใดผลิตภัณฑ์หนึ่ง (setApp เคลียร์ทั้งหมดก่อนโหลดชุดใหม่)
 # "parked" (house/school) เป็นส่วนหนึ่งของ profile งานกีฬา จึงเดินทางไปพร้อมกันตอน park งานกีฬา
-ALL_PROFILE_KEYS = ("settings", "events", "results", "onair", "sports", "tally", "parked", "lowers")
+ALL_PROFILE_KEYS = ("settings", "events", "results", "onair", "sports", "tally", "parked", "lowers", "christmas")
 
 # ช่อง CG ที่สอง (state["l3"]) — Lower Third / Bar แบบ custom
 # อยู่ "ขนาน" กับทุกอย่างข้างบน: ไม่อยู่ใน PROFILE_KEYS และไม่อยู่ใน ALL_PROFILE_KEYS จึง
@@ -63,13 +64,15 @@ L3_MAIN_SLOTS = ("full", "lower")
 
 
 def _app_profile_keys(app):
+    if app == "christmas":
+        return ("settings", "onair", "christmas")
     if app == "general":
         return ("settings", "onair", "lowers")
     return ("settings", "events", "results", "onair", "sports", "tally", "parked")
 
 
 def _app_default_path(app):
-    return DEFAULT_GENERAL_STATE_PATH if app == "general" else DEFAULT_STATE_PATH
+    return DEFAULT_CHRISTMAS_STATE_PATH if app == "christmas" else DEFAULT_GENERAL_STATE_PATH if app == "general" else DEFAULT_STATE_PATH
 MAX_UPLOAD = 2 * 1024 * 1024
 UPLOAD_EXT = {
     "image/png": ".png",
@@ -133,6 +136,16 @@ def load_state():
     # ผลิตภัณฑ์ตั้งต้น (state เดิมทั้งหมด = งานกีฬา)
     if "app" not in STATE.get("settings", {}):
         STATE.setdefault("settings", {})["app"] = "sports"
+        changed = True
+    # Earlier Christmas builds kept this data alongside every product. Park it
+    # once under the new product profile without losing saved draws or prizes.
+    if STATE.get("settings", {}).get("app") != "christmas" and "christmas" in STATE:
+        parked = STATE.setdefault("parkedApp", {})
+        profile = parked.setdefault("christmas", {})
+        profile.setdefault("settings", {"theme": "default", "animMs": 450, "meetTitle": "งานคริสต์มาส"})
+        profile.setdefault("onair", {})
+        profile["christmas"] = STATE.pop("christmas")
+        profile["christmas"]["onair"] = None
         changed = True
     # ล้าง id รายการที่ซ้ำกัน (เช่นข้อมูลเก่าที่ import มาก่อนแก้ _new_id)
     # ถ้ามีการแก้ ให้เขียนไฟล์กลับทันที เพื่อไม่ให้ id ซ้ำวนกลับมาอีก
@@ -388,6 +401,8 @@ def apply_command(cmd):
         onair = STATE.setdefault("onair", {})
 
         if action and action.startswith("xmas"):
+            if STATE.get("settings", {}).get("app") != "christmas":
+                raise ValueError("select Christmas product first")
             x = STATE.setdefault("christmas", {"activities": {}, "results": [], "items": [], "onair": None})
             activities = x.setdefault("activities", {})
             results = x.setdefault("results", [])
@@ -432,6 +447,11 @@ def apply_command(cmd):
                 x["results"] = [r for r in results if r.get("id") != cmd.get("id")]
             elif action == "xmasSetItems":
                 x["items"] = cmd.get("items", [])
+            elif action == "xmasSetSettings":
+                ms = int(cmd.get("animMs", 450))
+                if ms < 0 or ms > 2000:
+                    raise ValueError("animMs must be 0..2000")
+                x.setdefault("settings", {})["animMs"] = ms
             elif action == "xmasAir":
                 kind = cmd.get("kind")
                 if kind == "winner":
@@ -565,7 +585,7 @@ def apply_command(cmd):
             parked = STATE.get("parked", {})
             parked_app = STATE.get("parkedApp", {})
             gc_candidates = _settings_upload_names(STATE.get("settings"))
-            seed_path = _app_default_path(app) if app == "general" else _default_path_for_mode(mode)
+            seed_path = _default_path_for_mode(mode) if app == "sports" else _app_default_path(app)
             with open(seed_path, encoding="utf-8") as f:
                 seed = json.load(f)
             for k in ALL_PROFILE_KEYS:
@@ -610,6 +630,8 @@ def apply_command(cmd):
                 for s in STATE.get("onair", {}).values():
                     if isinstance(s, dict):
                         s["visible"] = False
+                if new_app == "christmas":
+                    STATE.setdefault("christmas", {})["onair"] = None
                 _save_now()
 
         elif action == "setLowers":
@@ -834,18 +856,21 @@ def _referenced_upload_names(state):
     for prof in profs:
         names |= _settings_upload_names(prof.get("settings"))
     names |= _l3_upload_names(state)
-    for activity in (state.get("christmas") or {}).get("activities", {}).values():
+    christmas_profiles = [state.get("christmas") or {}]
+    christmas_profiles += [p.get("christmas") or {} for p in (state.get("parkedApp") or {}).values() if isinstance(p, dict)]
+    for cx in christmas_profiles:
+      for activity in (cx.get("activities") or {}).values():
         if isinstance(activity, dict):
             for prize in activity.get("prizes", []):
                 n = _upload_name(prize.get("image")) if isinstance(prize, dict) else None
                 if n:
                     names.add(n)
-    for result in (state.get("christmas") or {}).get("results", []):
+      for result in cx.get("results", []):
         n = _upload_name((result.get("prize") or {}).get("image")) if isinstance(result, dict) else None
         if n:
             names.add(n)
-    onair_xmas = (state.get("christmas") or {}).get("onair") or {}
-    if onair_xmas.get("kind") == "winner":
+      onair_xmas = cx.get("onair") or {}
+      if onair_xmas.get("kind") == "winner":
         n = _upload_name(((onair_xmas.get("data") or {}).get("prize") or {}).get("image"))
         if n:
             names.add(n)

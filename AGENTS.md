@@ -8,14 +8,19 @@ This file provides guidance to Codex when working with code in this repository.
 
 The same servers now also serve `/christmas/results`, `/christmas/monitor`,
 `/christmas/control`, `/christmas/setup`, and the transparent vMix output
-`/live/christmas`. Data lives in `state.christmas` outside `ALL_PROFILE_KEYS`, so
-product and sports-mode switches do not erase it. The two activities are
+`/live/christmas`. Christmas is the third `settings.app` product. Its profile keys are `settings`,
+`onair`, and `christmas`; `setApp` parks inactive profiles in `state.parkedApp`.
+Existing top-level Christmas data from earlier builds migrates into that profile. The two activities are
 `stars` and `charity`, each with its own roster and prizes. The operator records
 a draw with `xmasSaveResult`; the live operator independently sends `xmasAir`.
 One `christmas.onair` object holds either a winner, a general lower third item,
 or the winners table, so only one Christmas graphic airs at a time. Keep the
 `xmas*` commands and routes in `server.py` and `server.ps1` in parity. Uploaded
 prize images must be counted by both servers' upload reference scanners.
+The Christmas control uses the sports-style sidebar/on-air shell and an isolated
+preview iframe (`/live/christmas?preview=1`). The live renderer transitions its
+single graphic wrapper on state changes; ordinary polling must not replay it.
+`xmasSetSettings` stores `christmas.settings.animMs` (0..2000 ms) in both servers.
 
 CG Live — a live Character Generator (broadcast graphics) system for school track-and-field
 "sports day" (กีฬาสี). It renders 1st–3rd place **by competitor only — there are no athlete
@@ -248,10 +253,10 @@ Mutations go through one endpoint:
   disk write) + `broadcast()` (push to SSE subscribers). `GET /api/state` returns the whole blob;
   `GET /api/events` is the SSE stream.
 
-**Products / `settings.app` / `state.parkedApp`.** `settings.app` ∈ `("sports","general")` is an
+**Products / `settings.app` / `state.parkedApp`.** `settings.app` ∈ `("sports","general","christmas")` is an
 axis *above* `mode` — `"sports"` is this whole athletics/sports system; `"general"` is a live
 Lower Third generator (`/control` compose UI + `/live` only; no `/score`, no `/scoreboard`).
-`state.parkedApp` = `{sports?, general?}` parks the *inactive product's whole profile*, keyed by
+`state.parkedApp` = `{sports?, general?, christmas?}` parks the *inactive product's whole profile*, keyed by
 app name — **distinct from `state.parked`** (the mode axis), which is itself part of the sports
 profile and travels inside `parkedApp.sports` when sports is parked. The general profile keys are
 just `settings`, `onair`, `lowers` (`lowers` = saved Lower Third presets `[{id,kind,line1,line2}]`,

@@ -425,6 +425,10 @@
     pendingRender = false;
     stopRelayPoll();
     if (!state) { panel.innerHTML = '<p class="muted">กำลังโหลด…</p>'; return; }
+    if (state.settings && state.settings.app === "christmas") {
+      location.replace("/christmas/control");
+      return;
+    }
     if (MODE === "score") {
       if (isGeneralApp()) {
         panel.innerHTML = '<div class="card"><h2>โหมดงานทั่วไป</h2>' +
@@ -845,6 +849,7 @@
       '<div class="mode-toggle">' +
         '<button class="btn' + (!gen ? " is-live" : "") + '" data-act="app-sports"' + (!gen ? " disabled" : "") + ">🏟️ งานกีฬา</button>" +
         '<button class="btn' + (gen ? " is-live" : "") + '" data-act="app-general"' + (gen ? " disabled" : "") + ">🎬 งานทั่วไป (Lower Third)</button>" +
+        '<button class="btn" data-act="app-christmas">🎄 งานคริสต์มาส</button>' +
       "</div>" +
       '<p class="muted" style="margin-top:6px">สลับผลิตภัณฑ์จะสลับชุดข้อมูล/โลโก้/ธีม/ชื่องานทั้งหมด — อีกชุดถูกเก็บไว้ กลับมาเหมือนเดิมเมื่อสลับกลับ</p>' +
     "</div>";
@@ -852,13 +857,14 @@
 
   function switchApp(a) {
     if (currentApp() === a) return;
-    var msg = a === "general"
+    var msg = a === "christmas" ? 'สลับไป "งานคริสต์มาส" ?\nข้อมูลของผลิตภัณฑ์ปัจจุบันจะถูกเก็บไว้'
+      : a === "general"
       ? 'สลับไป "งานทั่วไป" (Lower Third) ?\nข้อมูลงานกีฬาตอนนี้จะถูกเก็บไว้ กลับมาได้เมื่อสลับกลับ'
       : 'สลับกลับ "งานกีฬา" ?\nข้อมูลงานทั่วไปตอนนี้จะถูกเก็บไว้ กลับมาได้เมื่อสลับกลับ';
     if (!confirm(msg)) return;
     if (location.hash) history.replaceState("", document.title, location.pathname);
     genUI = null;   // เริ่มกล่องคอมโพสใหม่ตาม on-air ของผลิตภัณฑ์ที่สลับไป
-    cmd({ action: "setApp", app: a }).then(function (ok) { if (ok) toast("สลับผลิตภัณฑ์แล้ว"); });
+    cmd({ action: "setApp", app: a }).then(function (ok) { if (ok) { toast("สลับผลิตภัณฑ์แล้ว"); if (a === "christmas") location.href = "/christmas/control"; } });
   }
 
   function genPresetId() { return "l_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
@@ -1612,6 +1618,7 @@
     // ---- งานทั่วไป (general) ----
     "app-sports": function () { switchApp("sports"); },
     "app-general": function () { switchApp("general"); },
+    "app-christmas": function () { switchApp("christmas"); },
     "gen-kind": function (b) {
       genCollectUI();
       genUI.kind = b.dataset.kind;

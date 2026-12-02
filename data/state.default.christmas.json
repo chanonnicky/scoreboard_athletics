@@ -1,0 +1,5 @@
+{
+  "settings": {"app": "christmas", "theme": "default", "animMs": 450, "meetTitle": "งานคริสต์มาส"},
+  "onair": {},
+  "christmas": {"activities": {}, "results": [], "items": [], "onair": null, "settings": {"animMs": 450}}
+}
