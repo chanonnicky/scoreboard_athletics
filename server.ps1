@@ -138,6 +138,13 @@ $Lib = {
   # chokes on ("circular reference ... PSParameterizedProperty").
   function New-Dict { return @{} }
 
+  function Get-Xmas {
+    if (-not $script:G.State.ContainsKey("christmas")) {
+      $script:G.State["christmas"] = @{ activities = @{}; results = @(); items = @(); onair = $null }
+    }
+    return $script:G.State["christmas"]
+  }
+
   # profile key set / seed path for a product (settings.app)
   function Get-AppProfileKeys([string]$app) {
     if ($app -eq "general") { return $script:G.GeneralProfileKeys }
@@ -571,6 +578,79 @@ $Lib = {
           $script:G.State["l3"] = New-L3Seed
           Invoke-GcUploads $cand
         }
+        "xmasSetActivity" {
+          $x = Get-Xmas
+          $key = [string]$cmd["activity"]
+          if ($key -ne "stars" -and $key -ne "charity") { throw "bad activity" }
+          $old = $x["activities"][$key]
+          if (-not $old) { $old = @{ roster = @(); prizes = @() } }
+          if ($cmd["replaceRoster"]) {
+            foreach ($r in @($x["results"])) { if ($r["activity"] -eq $key) { throw "cannot replace a roster with saved results" } }
+            $old["roster"] = $cmd["roster"]
+          }
+          if ($cmd["replacePrizes"]) { $old["prizes"] = $cmd["prizes"] }
+          $seen = @{}
+          foreach ($p in @($old["roster"])) {
+            $num = [string]$p["number"]
+            if (-not $num.Trim() -or $seen.ContainsKey($num.Trim())) { throw "numbers must be nonempty and unique" }
+            $seen[$num.Trim()] = $true
+          }
+          $x["activities"][$key] = $old
+        }
+        "xmasSaveResult" {
+          $x = Get-Xmas
+          if ($cmd["requestId"]) {
+            foreach ($prior in @($x["results"])) {
+              if ([string]$prior["requestId"] -eq [string]$cmd["requestId"]) { return }
+            }
+          }
+          $key = [string]$cmd["activity"]
+          $act = $x["activities"][$key]
+          if (-not $act) { throw "activity not found" }
+          $person = $null; $prize = $null; $existing = $null
+          foreach ($p in @($act["roster"])) { if ([string]$p["number"] -eq [string]$cmd["number"]) { $person = $p; break } }
+          foreach ($p in @($act["prizes"])) { if ([string]$p["id"] -eq [string]$cmd["prizeId"]) { $prize = $p; break } }
+          if (-not $person -or -not $prize) { throw "person or prize not found" }
+          $list = [System.Collections.ArrayList]@($x["results"])
+          $index = -1; $used = 0
+          for ($i = 0; $i -lt $list.Count; $i++) {
+            $r = $list[$i]
+            if ($cmd["id"] -and [string]$r["id"] -eq [string]$cmd["id"]) { $index = $i }
+            elseif ($r["activity"] -eq $key -and [string]$r["prizeId"] -eq [string]$prize["id"]) { $used++ }
+          }
+          if ($used -ge [int]$prize["quantity"]) { throw "prize quantity exhausted" }
+          $id = if ($index -ge 0) { [string]$list[$index]["id"] } else { New-Id "x" }
+          $entry = @{ id = $id; activity = $key; number = [string]$person["number"]; person = $person; prizeId = $prize["id"]; prize = $prize; requestId = $cmd["requestId"]; savedAt = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds() }
+          if ($index -ge 0) { $list[$index] = $entry } else { [void]$list.Add($entry) }
+          $x["results"] = $list.ToArray()
+        }
+        "xmasDeleteResult" {
+          $x = Get-Xmas
+          $x["results"] = @($x["results"] | Where-Object { [string]$_["id"] -ne [string]$cmd["id"] })
+        }
+        "xmasSetItems" { (Get-Xmas)["items"] = $cmd["items"] }
+        "xmasAir" {
+          $x = Get-Xmas
+          $kind = [string]$cmd["kind"]
+          if ($kind -eq "winner") {
+            $found = $null
+            foreach ($r in @($x["results"])) { if ([string]$r["id"] -eq [string]$cmd["id"]) { $found = $r; break } }
+            if (-not $found) { throw "result not found" }
+            $x["onair"] = @{ kind = $kind; data = $script:JS.DeserializeObject($script:JS.Serialize($found)) }
+            $found["airedAt"] = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
+          } elseif ($kind -eq "table") {
+            $filter = [string]$cmd["activity"]; if (-not $filter) { $filter = "all" }
+            if (@("all", "stars", "charity") -notcontains $filter) { throw "bad filter" }
+            $rows = @($x["results"] | Where-Object { $filter -eq "all" -or $_["activity"] -eq $filter })
+            $x["onair"] = @{ kind = $kind; data = $script:JS.DeserializeObject($script:JS.Serialize($rows)); page = [int]$cmd["page"]; activity = $filter }
+          } elseif ($kind -eq "item") {
+            $found = $null
+            foreach ($i in @($x["items"])) { if ([string]$i["id"] -eq [string]$cmd["id"]) { $found = $i; break } }
+            if (-not $found) { throw "item not found" }
+            $x["onair"] = @{ kind = $kind; data = $script:JS.DeserializeObject($script:JS.Serialize($found)) }
+          } else { throw "bad graphic kind" }
+        }
+        "xmasHide" { (Get-Xmas)["onair"] = $null }
         "replaceState" { $script:G.State = $cmd["state"] }
         default { throw "unknown action: $action" }
       }
@@ -719,6 +799,20 @@ $Lib = {
     $set = Get-SettingsUploadNames $script:G.State["settings"]
     Add-ParkedUploadNames $set $script:G.State["parked"]
     foreach ($n in (Get-L3UploadNames $script:G.State)) { [void]$set.Add($n) }
+    $x = $script:G.State["christmas"]
+    if ($x) {
+      foreach ($act in $x["activities"].Values) {
+        foreach ($prize in @($act["prizes"])) {
+          $n = Get-UploadName $prize["image"]; if ($n) { [void]$set.Add($n) }
+        }
+      }
+      foreach ($result in @($x["results"])) {
+        $n = Get-UploadName $result["prize"]["image"]; if ($n) { [void]$set.Add($n) }
+      }
+      if ($x["onair"] -and $x["onair"]["kind"] -eq "winner") {
+        $n = Get-UploadName $x["onair"]["data"]["prize"]["image"]; if ($n) { [void]$set.Add($n) }
+      }
+    }
     $parkedApp = $script:G.State["parkedApp"]
     if ($parkedApp -is [System.Collections.IDictionary]) {
       foreach ($appProf in $parkedApp.Values) {
@@ -888,6 +982,8 @@ $Lib = {
 
     # Competition summary for the crew (view only)
     if ($path -eq "/summary") { Serve-File $ctx (Join-Path $script:G.Public "summary.html"); return }
+    if (@("/christmas", "/christmas/results", "/christmas/control", "/christmas/setup", "/christmas/monitor") -contains $path) { Serve-File $ctx (Join-Path $script:G.Public "christmas.html"); return }
+    if ($path -eq "/live/christmas") { Serve-File $ctx (Join-Path $script:G.Public "christmas-live.html"); return }
 
     if ($path -eq "/api/state" -and $method -eq "GET") {
       Send-Text $ctx 200 (State-Json) "application/json; charset=utf-8"; return
@@ -1061,6 +1157,8 @@ Write-Host "  SB/live   : http://${ip}:$Port/scoreboard/futsal    (live match sc
 Write-Host "  Summary   : http://${ip}:$Port/summary              (competition summary, view only)"
 Write-Host "  CG ctrl   : http://${ip}:$Port/cg                   (Lower Third / Bar control)"
 Write-Host "  CG out    : http://${ip}:$Port/live/cg              <<  2nd Browser Source"
+Write-Host "  Christmas : http://${ip}:$Port/christmas            (draw / monitor / live control)"
+Write-Host "  Xmas out  : http://${ip}:$Port/live/christmas       <<  put this in vMix"
 Write-Host "  OBS dock  : http://${ip}:$Port/obs                  (Custom Browser Dock)"
 Write-Host "  Local     : http://127.0.0.1:$Port/control"
 if ($Token) { Write-Host "  Token   :  $Token" }

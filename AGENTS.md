@@ -1,8 +1,21 @@
 # AGENTS.md
 
-This file provides guidance to Codex (claude.ai/code) when working with code in this repository.
+This file provides guidance to Codex when working with code in this repository.
 
 ## What this is
+
+### Christmas event extension
+
+The same servers now also serve `/christmas/results`, `/christmas/monitor`,
+`/christmas/control`, `/christmas/setup`, and the transparent vMix output
+`/live/christmas`. Data lives in `state.christmas` outside `ALL_PROFILE_KEYS`, so
+product and sports-mode switches do not erase it. The two activities are
+`stars` and `charity`, each with its own roster and prizes. The operator records
+a draw with `xmasSaveResult`; the live operator independently sends `xmasAir`.
+One `christmas.onair` object holds either a winner, a general lower third item,
+or the winners table, so only one Christmas graphic airs at a time. Keep the
+`xmas*` commands and routes in `server.py` and `server.ps1` in parity. Uploaded
+prize images must be counted by both servers' upload reference scanners.
 
 CG Live — a live Character Generator (broadcast graphics) system for school track-and-field
 "sports day" (กีฬาสี). It renders 1st–3rd place **by competitor only — there are no athlete
@@ -43,8 +56,8 @@ startup and on a busy port (wording is platform-idiomatic — `./start.sh` vs `s
 fix in both, not to document.
 
 There is **no build step**. The frontend is plain ES5 served statically. There is no *automated*
-suite either, but `tools/check-*.js` are four dependency-free node harnesses that cover the parts
-that are cheap to get wrong — run them after touching `templates.js`, `overlay.js` or `cg.js`
+suite either, but `tools/check-*.js` are five dependency-free node harnesses that cover the parts
+that are cheap to get wrong — run them after touching `templates.js`, `overlay.js`, `cg.js` or `summary.js`
 (see `tools/README.txt`, and "Verifying changes without a browser" below).
 
 ### RTMP relay sidecar (optional, Windows) — video never touches the CG server
@@ -82,8 +95,33 @@ in the MediaMTX log; `/healthz` on the CG server stays green throughout.
 
 ### OBS integration (`/obs` dock + `public/obs/cglive.lua`)
 
-Deliberately **not** a native `.dll` plugin (C++ toolchain + a rebuild per OBS release, for nothing
-the two pieces below don't already give). Both drive only the L3 channel.
+The web integration below drives the server's L3 channel. For standalone operation without
+`start.bat`, `native/lower-third/` now provides a separate Windows x64 OBS 33 native source plugin.
+`plugin.c` registers `cg_live_lower_third`, creates a private OBS browser child with a local
+`file:///.../render.html#<percent-encoded settings>` URL, and exposes native source properties and
+show/hide hotkeys. OBS scene settings are authoritative; it never reads/writes server state.
+`render.js` uses the shared `T.l3` renderer with local fonts and a CSP disallowing HTTP/connects.
+Fragment changes trigger a reload so property updates/replay restart the local render. Settings
+must serialize with `obs_data_get_json_with_defaults`, because ordinary `obs_data_apply`/JSON
+serialization drops defaults. Add/remove the private browser as an active child and enumerate it.
+The installer targets ProgramData, which OBS 33 actually discovers (not an assumed AppData path).
+`build.ps1` downloads pinned, checksum-verified Zig 0.14.1 and OBS 33.0.0 headers; `build.js`
+generates field/enum tables from `T.L3_TYPES`, builds the DLL and packages corresponding source.
+`.build/` and `dist/` are ignored. `build.js --probe` loads the compiled DLL in the installed
+libobs with a mock browser (ABI/settings/lifecycle, not GPU coverage); `check-render.js` uses
+Playwright/Chrome on packaged assets with networking offline to verify all 17 graphic types.
+Version 0.2 adds `control.h`: a native Win32 floating window owned by OBS, opened from Tools ->
+CG Live - Lower Third Control (not a Qt dock). It enumerates only `cg_live_lower_third` sources,
+keeps weak source references, and generates type/field controls from the same registry.
+Edits remain drafts until Show/Save; Hide changes visibility only. Refresh releases weak refs,
+handles removed sources, and retains the selected source where possible. Other settings remain
+unchanged. Updates call `obs_frontend_save` to persist with the Scene Collection. Frontend entry
+points resolve from obs-frontend-api.dll and are optional in the headless module probe.
+`build.js --control-probe` uses `probe-frontend.c` (test-only fake frontend, NEVER package it as
+a runtime DLL) plus real libobs to exercise the window, Thai text, source isolation and lifecycle.
+Installer preflights payload/OBS state before UAC, accepts repository `dist/` as well as an
+extracted ZIP, and propagates child errors through a log instead of reporting every error as
+an instruction to close OBS.
 
 - **`/obs`** — `obs.html` + `obs.js`, a ~320–420px single-column panel for OBS → *Docks → Custom
   Browser Docks*. Same-origin, so `X-Token` works (neither server has `do_OPTIONS` /
@@ -137,7 +175,8 @@ there are no automated tests. Two reliable checks:
   `/pictures/house-` URL. On this Windows box `node` = VS Code's Electron:
   `ELECTRON_RUN_AS_NODE=1 "…/Microsoft VS Code/Code.exe" script.js`.
   `tools/check-regress.js` now does exactly this (both modes, 36 cases) — run it, don't re-derive it.
-- **The four harnesses** — `tools/check-l3.js` (17 types, escaping, style sanitising, `until`),
+- **The five harnesses** — `tools/check-summary.js` (runs `summary.js` on a DOM stub: both modes, empty
+  state, general product, escaping, filters, flash, read-only), `tools/check-l3.js` (17 types, escaping, style sanitising, `until`),
   `tools/check-regress.js` (byte-equality vs `HEAD`), `tools/check-overlay.js` (runs `overlay.js`
   on a DOM stub: channel isolation both ways, slot independence, `l3Sig` reactivity),
   `tools/check-cg.js` (runs `cg.js` on a DOM stub: all 3 views, every type's generated form).
@@ -145,9 +184,8 @@ there are no automated tests. Two reliable checks:
   of `overlay.js` / `cg.js` the harness fails loudly rather than silently passing. `check-cg.js`
   caught a real load-time `TypeError` (a `var` read before initialisation) that would have shipped
   a blank page — DOM-stub harnesses are worth it here precisely because there's no browser.
-- **This Windows box has no Python at all** (only the Microsoft Store stubs, and no WSL), so
-  `server.py` cannot be run or `py_compile`-checked here — verify it on the Mac. `server.ps1`
-  *can* be fully exercised: parse-check with
+- **Python on this Windows box** comes from miniconda, so `server.py` can be run and
+  `py_compile`-checked here, including the SSE path. `server.ps1` can be fully exercised too: parse-check with
   `[scriptblock]::Create((Get-Content -Raw server.ps1))`, ASCII-check with
   `Select-String -Pattern '[^\x00-\x7F]'`, then run it on a spare port and drive it with curl /
   `Invoke-WebRequest`. Keep the two in structural lock-step by eye when you can only test one.
@@ -328,6 +366,7 @@ state and one operator control:
 | `/live` (alias `/overlay`) | overlay.html | **Live** — transparent OBS/vMix overlay, driven by `state.onair` |
 | `/scoreboard` (alias `/board`) | board.html | **Scoreboard type 1** — opaque venue screen, auto-rotates all results (`?view=all\|results\|chart\|<sport>`) |
 | `/scoreboard/<sport>` | board.html | **Scoreboard type 2** — live single-match scoreboard of that sport's `currentId` |
+| `/summary` | summary.html | **Crew summary** — view-only, responsive, whole-meet overview (see below) |
 | `/cg` | cg.html | **Lower Third / Bar control** — the second CG channel (`state.l3`), independent |
 | `/live/cg` | overlay.html | that channel's transparent overlay — a *second* OBS Browser Source |
 | `/obs` | obs.html | narrow control panel for OBS → Docks → Custom Browser Docks |
@@ -336,6 +375,16 @@ state and one operator control:
 Every route is served in **both** products; when `settings.app == "general"` only `/control`
 (compose UI) and `/live` are meaningful — `/score*` shows a "no scoring" card and `/scoreboard*`
 renders an empty rotation (guarded by `|| []`).
+
+`/summary` (`summary.js`, `summary.css`) is read-only by construction: it uses only `GET /api/state`
+and `/api/events`, with no token and no `/api/command`; `tools/check-summary.js` asserts this. It does
+not use the 1920×1080 card templates — it builds its own rows from `T.comp`/`T.medalTally` and friends
+(so a live match shows its score, and medals ignore `settings.chartEnabled`). Each section is replaced
+only when its HTML changes, which is what keeps scroll position and the filters intact, so running
+clocks render a fixed placeholder and `tickClocks()` fills them in. Rows carry `data-k`; `rowSigs()`
+must cover every field that should trigger the `.flash` highlight. Theme skins do not apply here.
+Filters and sorting (`filter`, `sort`) are per-browser and never reach the server; a medal column sort
+reorders rows only, the displayed rank always comes from `T.medalTally`'s medal order.
 
 The rotate-all screen only re-renders the visible card when it must (card count changes, or a
 single-card view); on a plain data change with 2+ cards it updates `cards[]` silently and lets the

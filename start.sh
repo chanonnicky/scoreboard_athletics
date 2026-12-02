@@ -22,6 +22,12 @@ else
   exit 1
 fi
 
+# บางเครื่องมีคำสั่ง python แต่ยังชี้ไป Python 2; server.py ต้องใช้ Python 3
+if ! "$PY" -c 'import sys; sys.exit(0 if sys.version_info.major == 3 else 1)' >/dev/null 2>&1; then
+  echo "  พบ $PY แต่ไม่ใช่ Python 3 — กรุณาติดตั้ง Python 3 ก่อน"
+  exit 1
+fi
+
 # หาพอร์ตจาก argument (--port 9000 หรือ --port=9000) ค่าเริ่มต้น 8080
 PORT=8080
 prev=""

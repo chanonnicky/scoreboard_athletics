@@ -4,6 +4,19 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
+### Christmas event extension
+
+The same servers now also serve `/christmas/results`, `/christmas/monitor`,
+`/christmas/control`, `/christmas/setup`, and the transparent vMix output
+`/live/christmas`. Data lives in `state.christmas` outside `ALL_PROFILE_KEYS`, so
+product and sports-mode switches do not erase it. The two activities are
+`stars` and `charity`, each with its own roster and prizes. The operator records
+a draw with `xmasSaveResult`; the live operator independently sends `xmasAir`.
+One `christmas.onair` object holds either a winner, a general lower third item,
+or the winners table, so only one Christmas graphic airs at a time. Keep the
+`xmas*` commands and routes in `server.py` and `server.ps1` in parity. Uploaded
+prize images must be counted by both servers' upload reference scanners.
+
 CG Live — a live Character Generator (broadcast graphics) system for school track-and-field
 "sports day" (กีฬาสี). It renders 1st–3rd place **by competitor only — there are no athlete
 names** (scoring is per-competitor). Output is a transparent web overlay fed into OBS Browser

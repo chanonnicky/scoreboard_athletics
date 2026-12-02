@@ -387,6 +387,79 @@ def apply_command(cmd):
     with _state_lock:
         onair = STATE.setdefault("onair", {})
 
+        if action and action.startswith("xmas"):
+            x = STATE.setdefault("christmas", {"activities": {}, "results": [], "items": [], "onair": None})
+            activities = x.setdefault("activities", {})
+            results = x.setdefault("results", [])
+            if action == "xmasSetActivity":
+                key = cmd.get("activity")
+                if key not in ("stars", "charity"):
+                    raise ValueError("bad activity")
+                roster = cmd.get("roster", [])
+                prizes = cmd.get("prizes", [])
+                if not isinstance(roster, list) or not isinstance(prizes, list):
+                    raise ValueError("roster and prizes must be lists")
+                nums = [str(p.get("number", "")).strip() for p in roster]
+                if not all(nums) or len(set(nums)) != len(nums):
+                    raise ValueError("numbers must be nonempty and unique")
+                if any(r.get("activity") == key for r in results) and cmd.get("replaceRoster"):
+                    raise ValueError("cannot replace a roster with saved results")
+                old = activities.get(key, {})
+                activities[key] = {"roster": roster if cmd.get("replaceRoster") else old.get("roster", []),
+                                   "prizes": prizes if cmd.get("replacePrizes") else old.get("prizes", [])}
+            elif action == "xmasSaveResult":
+                if cmd.get("requestId") and any(r.get("requestId") == cmd["requestId"] for r in results):
+                    return
+                key = cmd.get("activity")
+                activity = activities.get(key, {})
+                person = next((p for p in activity.get("roster", []) if str(p.get("number", "")).strip() == str(cmd.get("number", "")).strip()), None)
+                prize = next((p for p in activity.get("prizes", []) if p.get("id") == cmd.get("prizeId")), None)
+                if not person or not prize:
+                    raise ValueError("person or prize not found")
+                existing = next((r for r in results if r.get("id") == cmd.get("id")), None)
+                used = sum(1 for r in results if r.get("activity") == key and r.get("prizeId") == prize.get("id") and r is not existing)
+                if used >= int(prize.get("quantity", 1)):
+                    raise ValueError("prize quantity exhausted")
+                entry = {"id": existing["id"] if existing else _new_id("x"), "activity": key,
+                         "number": str(person["number"]), "person": person.copy(), "prizeId": prize["id"],
+                         "prize": prize.copy(), "savedAt": int(time.time() * 1000)}
+                entry["requestId"] = cmd.get("requestId")
+                if existing:
+                    results[results.index(existing)] = entry
+                else:
+                    results.append(entry)
+            elif action == "xmasDeleteResult":
+                x["results"] = [r for r in results if r.get("id") != cmd.get("id")]
+            elif action == "xmasSetItems":
+                x["items"] = cmd.get("items", [])
+            elif action == "xmasAir":
+                kind = cmd.get("kind")
+                if kind == "winner":
+                    result = next((r for r in results if r.get("id") == cmd.get("id")), None)
+                    if not result:
+                        raise ValueError("result not found")
+                    x["onair"] = {"kind": kind, "data": json.loads(json.dumps(result, ensure_ascii=False))}
+                    result["airedAt"] = int(time.time() * 1000)
+                elif kind == "table":
+                    filt = cmd.get("activity", "all")
+                    if filt not in ("all", "stars", "charity"):
+                        raise ValueError("bad filter")
+                    x["onair"] = {"kind": kind, "data": [r.copy() for r in results if filt == "all" or r.get("activity") == filt], "page": int(cmd.get("page", 0)), "activity": filt}
+                elif kind == "item":
+                    item = next((i for i in x.get("items", []) if i.get("id") == cmd.get("id")), None)
+                    if not item:
+                        raise ValueError("item not found")
+                    x["onair"] = {"kind": kind, "data": item.copy()}
+                else:
+                    raise ValueError("bad graphic kind")
+            elif action == "xmasHide":
+                x["onair"] = None
+            else:
+                raise ValueError("unknown christmas action")
+            save_soon()
+            broadcast()
+            return
+
         if action == "show":
             slot = cmd["slot"]
             onair[slot] = {
@@ -761,6 +834,21 @@ def _referenced_upload_names(state):
     for prof in profs:
         names |= _settings_upload_names(prof.get("settings"))
     names |= _l3_upload_names(state)
+    for activity in (state.get("christmas") or {}).get("activities", {}).values():
+        if isinstance(activity, dict):
+            for prize in activity.get("prizes", []):
+                n = _upload_name(prize.get("image")) if isinstance(prize, dict) else None
+                if n:
+                    names.add(n)
+    for result in (state.get("christmas") or {}).get("results", []):
+        n = _upload_name((result.get("prize") or {}).get("image")) if isinstance(result, dict) else None
+        if n:
+            names.add(n)
+    onair_xmas = (state.get("christmas") or {}).get("onair") or {}
+    if onair_xmas.get("kind") == "winner":
+        n = _upload_name(((onair_xmas.get("data") or {}).get("prize") or {}).get("image"))
+        if n:
+            names.add(n)
     return names
 
 
@@ -872,6 +960,10 @@ class Handler(BaseHTTPRequestHandler):
         # สรุปการแข่งขันทั้งงาน สำหรับทีมงาน (ดูอย่างเดียว)
         if path == "/summary":
             return self._serve_path(os.path.join(PUBLIC, "summary.html"))
+        if path in ("/christmas", "/christmas/results", "/christmas/control", "/christmas/setup", "/christmas/monitor"):
+            return self._serve_path(os.path.join(PUBLIC, "christmas.html"))
+        if path == "/live/christmas":
+            return self._serve_path(os.path.join(PUBLIC, "christmas-live.html"))
         if path == "/api/state":
             with _state_lock:
                 body = json.dumps(STATE, ensure_ascii=False)
@@ -1009,6 +1101,8 @@ def main():
     print("  Summary  :  http://%s:%d/summary            (สรุปการแข่งขัน ดูอย่างเดียว)" % (ip, args.port))
     print("  CG ทั่วไป :  http://%s:%d/cg                 (คุม Lower Third / Bar)" % (ip, args.port))
     print("  CG Live  :  http://%s:%d/live/cg            << Browser Source ที่ 2" % (ip, args.port))
+    print("  Christmas: http://%s:%d/christmas          (กรอกผล / Monitor / คุม Live)" % (ip, args.port))
+    print("  Xmas out : http://%s:%d/live/christmas     << ใส่ใน vMix" % (ip, args.port))
     print("  OBS dock :  http://%s:%d/obs                (Custom Browser Dock)" % (ip, args.port))
     print("  Local    :  http://127.0.0.1:%d/control" % args.port)
     if TOKEN:
