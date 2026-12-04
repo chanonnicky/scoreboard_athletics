@@ -1,13 +1,19 @@
 <!doctype html>
-<html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Christmas CG Live</title><link rel="stylesheet" href="/christmas.css"></head>
+<html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Christmas CG Live</title><link rel="stylesheet" href="/control.css"><link rel="stylesheet" href="/christmas.css"></head>
 <body class="xmas-control"><div class="app">
-  <aside class="sidebar"><h2>🎄 CG Live<br>คริสต์มาส</h2><nav>
-    <a href="/christmas/control">🎛️ คุม Live</a>
-    <a href="/christmas/results">🎁 กรอกผล</a>
-    <a href="/christmas/monitor">📊 Monitor</a>
-    <a href="/christmas/setup">⚙️ เตรียมข้อมูล</a>
-    <a href="/live/christmas" target="_blank">📺 ภาพออก vMix ↗</a>
-    <a href="/">🏠 หน้าแรก</a>
-  </nav></aside>
-  <div class="app-main"><div class="topbar"><h1>🎄 Christmas CG Live</h1><span id="onairStatus">— จอว่าง —</span><label>Token <input id="token" type="password"></label></div><main id="app"></main></div>
-</div><div id="notice" role="status"></div><script src="/christmas-import.js"></script><script src="/christmas.js"></script></body></html>
+  <aside class="sidebar" id="sidebar"><div class="sb-brand">🎄 CG Live <span>คริสต์มาส</span></div>
+    <nav aria-label="เมนูงานคริสต์มาส">
+      <div class="sb-group"><div class="sb-group-t">ควบคุม</div><a class="sb-item" href="/christmas/control">🎛️ คุม Live</a></div>
+      <div class="sb-group"><div class="sb-group-t">จับฉลาก</div><a class="sb-item" href="/christmas/results">🎁 บันทึกผลจับฉลาก</a><a class="sb-item" href="/christmas/monitor">📊 ติดตามผล</a></div>
+      <div class="sb-group"><div class="sb-group-t">จัดการ</div><a class="sb-item" href="/christmas/setup">⚙️ ตั้งค่างาน</a><a class="sb-item" href="/christmas/roster">👥 จัดการรายชื่อ</a></div>
+      <div class="sb-group"><div class="sb-group-t">เปิดจอ</div><a class="sb-item" href="/live/christmas" target="_blank">📺 จอ Live (vMix) ↗</a><a class="sb-item" href="/">🏠 หน้าแรก</a></div>
+    </nav>
+  </aside><div class="sb-backdrop" id="sbBackdrop"></div>
+  <div class="app-main"><div class="topbar"><button class="sb-toggle" id="sbToggle" aria-label="เมนู" aria-controls="sidebar" aria-expanded="false">☰</button><h1>🎄 Christmas CG Live</h1><span id="onairStatus">— จอว่าง —</span><label>รหัสควบคุม (ถ้ามี) <input id="token" type="password"></label></div><div id="workspace"><main id="app"></main>
+    <section class="card program-monitor" id="programMonitor" hidden aria-labelledby="programTitle">
+      <h2 id="programTitle">กำลังออกอากาศ</h2>
+      <div class="program-screen"><iframe id="programFrame" title="ภาพออกอากาศงานคริสต์มาส"></iframe></div>
+      <p id="programCaption" aria-live="polite">จอว่าง</p>
+    </section>
+  </div></div>
+</div><div id="notice" role="status"></div><script src="/christmas-import.js"></script><script src="/christmas-onair.js"></script><script src="/christmas.js"></script></body></html>

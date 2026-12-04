@@ -120,7 +120,12 @@
     (คนละ Browser Source · คนละคนคุมได้)
   </div>
 
-  <div id="christmasLinks" hidden><div class="sec-t">งานคริสต์มาส 🎄</div><div class="tiles"><a class="tile primary" href="/christmas/results"><b>กรอกผลจับฉลาก</b></a><a class="tile" href="/christmas/monitor"><b>Monitor</b></a><a class="tile" href="/christmas/control"><b>คุม Live</b></a><a class="tile" href="/christmas/setup"><b>เตรียมข้อมูล</b></a><a class="tile" href="/live/christmas" target="_blank"><b>ภาพออก vMix</b></a></div></div><div class="sec-t" id="sportsStepsTitle">เริ่มใช้งาน 3 ขั้น</div>
+  <div id="christmasLinks" hidden><div class="sec-t">งานคริสต์มาส 🎄</div><div class="tiles">
+    <a class="tile primary" href="/christmas/control"><b>คุม Live</b><span>กดเลือกกราฟิกขึ้นจอ</span></a>
+    <a class="tile" href="/christmas/results"><b>บันทึกผลจับฉลาก</b><span>ค้นชื่อจากหมายเลข แล้วเลือกรางวัล</span></a>
+    <a class="tile" href="/christmas/monitor"><b>ติดตามผลการจับฉลาก</b><span>ดูว่าแจกแล้วกี่รางวัล</span></a>
+    <a class="tile" href="/christmas/setup"><b>ตั้งค่างาน</b><span>จัดการรายชื่อและรางวัล</span></a>
+    <a class="tile" href="/live/christmas" target="_blank"><b>ภาพออก vMix</b></a></div></div><div class="sec-t" id="sportsStepsTitle">เริ่มใช้งาน 3 ขั้น</div>
   <div class="steps" id="sportsSteps">
     <div class="step">
       <div class="n">1</div>
@@ -173,6 +178,10 @@
     document.getElementById("apps").addEventListener("click", function (e) {
       var btn = e.target.closest(".app-card");
       if (!btn || btn.disabled) return;
+      if (btn.dataset.app === "christmas" && !btn.querySelector("[data-cur]").hidden) {
+        location.assign("/christmas/control");
+        return;
+      }
       var h = { "Content-Type": "application/json" };
       var tok = null;
       try { tok = localStorage.getItem("cg_token"); } catch (x) {}
@@ -180,7 +189,8 @@
       fetch("/api/command", { method: "POST", headers: h, body: JSON.stringify({ action: "setApp", app: btn.dataset.app }) })
         .then(function (r) {
           if (r.status === 401) { alert("ต้องใส่ token ในหน้าคุมของผลิตภัณฑ์ที่ใช้อยู่ก่อน จึงจะสลับผลิตภัณฑ์ได้"); return; }
-          if (r.ok) location.reload();
+          if (r.ok && btn.dataset.app === "christmas") location.assign("/christmas/control");
+          else if (r.ok) location.reload();
         })
         .catch(function () {});
     });
@@ -204,7 +214,7 @@
         // ปุ่มเลือกผลิตภัณฑ์: ตัวที่ใช้อยู่ = disabled + tag
         [].forEach.call(document.querySelectorAll("#apps .app-card"), function (c) {
           var on = c.dataset.app === app;
-          c.disabled = on;
+          c.disabled = on && !xmas;
           c.querySelector("[data-cur]").hidden = !on;
         });
 

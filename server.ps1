@@ -618,6 +618,30 @@ $Lib = {
           }
           $x["activities"][$key] = $old
         }
+        "xmasChangePerson" {
+          $x = Get-Xmas
+          $key = [string]$cmd["activity"]
+          if ($key -ne "stars" -and $key -ne "charity") { throw "bad activity" }
+          $act = $x["activities"][$key]
+          if (-not $act) { $act = @{ roster = @(); prizes = @() }; $x["activities"][$key] = $act }
+          $roster = [System.Collections.ArrayList]@($act["roster"])
+          $operation = [string]$cmd["operation"]
+          $oldNumber = ([string]$cmd["originalNumber"]).Trim()
+          $index = -1
+          for ($i = 0; $i -lt $roster.Count; $i++) { if (([string]$roster[$i]["number"]).Trim() -ceq $oldNumber) { $index = $i; break } }
+          if ($operation -cnotin @("add","edit","delete") -or ($operation -ne "add" -and $index -lt 0)) { throw "participant not found" }
+          if ($operation -eq "delete") { $roster.RemoveAt($index) }
+          else {
+            $person = $cmd["person"]
+            $number = ([string]$person["number"]).Trim()
+            if (-not $number) { throw "incomplete participant" }
+            foreach ($field in @("first","last","grade","room")) { if (-not ([string]$person[$field]).Trim()) { throw "incomplete participant" } }
+            for ($i = 0; $i -lt $roster.Count; $i++) { if ($i -ne $index -and ([string]$roster[$i]["number"]).Trim() -ceq $number) { throw "duplicate participant number" } }
+            $entry = @{ number=$number; first=([string]$person["first"]).Trim(); last=([string]$person["last"]).Trim(); grade=([string]$person["grade"]).Trim(); room=([string]$person["room"]).Trim() }
+            if ($operation -eq "add") { [void]$roster.Add($entry) } else { $roster[$index] = $entry }
+          }
+          $act["roster"] = $roster.ToArray()
+        }
         "xmasSaveResult" {
           $x = Get-Xmas
           if ($cmd["requestId"]) {
@@ -629,8 +653,22 @@ $Lib = {
           $act = $x["activities"][$key]
           if (-not $act) { throw "activity not found" }
           $person = $null; $prize = $null; $existing = $null
-          foreach ($p in @($act["roster"])) { if ([string]$p["number"] -eq [string]$cmd["number"]) { $person = $p; break } }
+          foreach ($p in @($act["roster"])) { if (([string]$p["number"]).Trim() -ceq ([string]$cmd["number"]).Trim()) { $person = $p; break } }
           foreach ($p in @($act["prizes"])) { if ([string]$p["id"] -eq [string]$cmd["prizeId"]) { $prize = $p; break } }
+          $original = $person
+          if ($cmd.ContainsKey("person")) {
+            $number = ([string]$cmd["number"]).Trim()
+            $draft = $cmd["person"]
+            if (-not $number -or $draft -isnot [System.Collections.IDictionary]) { throw "invalid participant" }
+            $expected = $cmd["originalPerson"]
+            if (($null -eq $original) -ne ($null -eq $expected)) { throw "participant changed" }
+            $person = @{ number = $number }
+            foreach ($field in @("first","last","grade","room")) {
+              if ($original -and ($expected -isnot [System.Collections.IDictionary] -or [string]$original[$field] -cne [string]$expected[$field])) { throw "participant changed" }
+              if ($draft[$field] -isnot [string] -or -not $draft[$field].Trim()) { throw "incomplete participant" }
+              $person[$field] = $draft[$field].Trim()
+            }
+          }
           if (-not $person -or -not $prize) { throw "person or prize not found" }
           $list = [System.Collections.ArrayList]@($x["results"])
           $index = -1; $used = 0
@@ -639,15 +677,47 @@ $Lib = {
             if ($cmd["id"] -and [string]$r["id"] -eq [string]$cmd["id"]) { $index = $i }
             elseif ($r["activity"] -eq $key -and [string]$r["prizeId"] -eq [string]$prize["id"]) { $used++ }
           }
+          if ($cmd["id"] -and ($index -lt 0 -or $list[$index]["activity"] -ne $key)) { throw "result changed" }
           if ($used -ge [int]$prize["quantity"]) { throw "prize quantity exhausted" }
           $id = if ($index -ge 0) { [string]$list[$index]["id"] } else { New-Id "x" }
           $entry = @{ id = $id; activity = $key; number = [string]$person["number"]; person = $person; prizeId = $prize["id"]; prize = $prize; requestId = $cmd["requestId"]; savedAt = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds() }
+          if ($cmd.ContainsKey("person")) {
+            $roster = [System.Collections.ArrayList]@($act["roster"])
+            if ($null -eq $original) { [void]$roster.Add($person) }
+            else { $roster[$roster.IndexOf($original)] = $person }
+            $act["roster"] = $roster.ToArray()
+          }
+          if ($index -ge 0 -and $list[$index]["airedAt"]) { $entry["airedAt"] = $list[$index]["airedAt"] }
           if ($index -ge 0) { $list[$index] = $entry } else { [void]$list.Add($entry) }
           $x["results"] = $list.ToArray()
         }
         "xmasDeleteResult" {
           $x = Get-Xmas
           $x["results"] = @($x["results"] | Where-Object { [string]$_["id"] -ne [string]$cmd["id"] })
+        }
+        "xmasChangeItem" {
+          $x = Get-Xmas
+          $items = [System.Collections.ArrayList]@($x["items"])
+          $op = [string]$cmd["operation"]
+          $id = [string]$cmd["id"]
+          $index = -1
+          for ($i = 0; $i -lt $items.Count; $i++) {
+            if ($items[$i]["id"] -ceq $id) { $index = $i; break }
+          }
+          if ($op -cnotin @("add","edit","delete") -or ($op -ne "add" -and $index -lt 0)) { throw "item not found" }
+          if ($op -eq "delete") { $items.RemoveAt($index) }
+          else {
+            $title = ([string]$cmd["title"]).Trim()
+            if (-not $title -or $cmd["type"] -cnotin @("host","show","schedule")) { throw "invalid item" }
+            if ($op -eq "add") { $id = New-Id "i" }
+            $item = @{ id=$id; type=$cmd["type"]; title=$title; subtitle=[string]$cmd["subtitle"] }
+            if ($op -eq "add") { [void]$items.Add($item) } else { $items[$index] = $item }
+          }
+          $x["items"] = $items.ToArray()
+          $on = $x["onair"]
+          if ($op -ne "add" -and $on -and $on["kind"] -eq "item" -and $on["data"]["id"] -ceq $id) {
+            if ($op -eq "delete") { $x["onair"] = $null } else { $on["data"] = $item.Clone() }
+          }
         }
         "xmasSetItems" { (Get-Xmas)["items"] = $cmd["items"] }
         "xmasSetSettings" {
@@ -669,14 +739,20 @@ $Lib = {
           } elseif ($kind -eq "table") {
             $filter = [string]$cmd["activity"]; if (-not $filter) { $filter = "all" }
             if (@("all", "stars", "charity") -notcontains $filter) { throw "bad filter" }
-            $rows = @($x["results"] | Where-Object { $filter -eq "all" -or $_["activity"] -eq $filter })
-            $x["onair"] = @{ kind = $kind; data = $script:JS.DeserializeObject($script:JS.Serialize($rows)); page = [int]$cmd["page"]; activity = $filter }
+            $rows = [System.Collections.ArrayList]::new()
+            foreach ($result in @($x["results"])) {
+              if ($filter -eq "all" -or $result["activity"] -eq $filter) {
+                [void]$rows.Add($script:JS.DeserializeObject($script:JS.Serialize($result)))
+              }
+            }
+            $x["onair"] = @{ kind = $kind; data = $rows.ToArray(); page = [int]$cmd["page"]; activity = $filter }
           } elseif ($kind -eq "item") {
             $found = $null
             foreach ($i in @($x["items"])) { if ([string]$i["id"] -eq [string]$cmd["id"]) { $found = $i; break } }
             if (-not $found) { throw "item not found" }
             $x["onair"] = @{ kind = $kind; data = $script:JS.DeserializeObject($script:JS.Serialize($found)) }
           } else { throw "bad graphic kind" }
+          $x["onair"]["cue"] = New-Id "air"
         }
         "xmasHide" { (Get-Xmas)["onair"] = $null }
         "replaceState" { $script:G.State = $cmd["state"] }
@@ -1021,7 +1097,7 @@ $Lib = {
 
     # Competition summary for the crew (view only)
     if ($path -eq "/summary") { Serve-File $ctx (Join-Path $script:G.Public "summary.html"); return }
-    if (@("/christmas", "/christmas/results", "/christmas/control", "/christmas/setup", "/christmas/monitor") -contains $path) { Serve-File $ctx (Join-Path $script:G.Public "christmas.html"); return }
+    if (@("/christmas", "/christmas/results", "/christmas/control", "/christmas/setup", "/christmas/monitor", "/christmas/roster") -contains $path) { Serve-File $ctx (Join-Path $script:G.Public "christmas.html"); return }
     if ($path -eq "/live/christmas") { Serve-File $ctx (Join-Path $script:G.Public "christmas-live.html"); return }
 
     if ($path -eq "/api/state" -and $method -eq "GET") {

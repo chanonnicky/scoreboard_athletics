@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 100 108">
+  <defs>
+    <g id="sprig" stroke-linecap="round">
+      <path d="M49 13 Q64 14 71 23" fill="none" stroke="#c6ab70" stroke-width="2"/>
+      <path d="M54 16 46 3 48 14 39 8 46 19 36 17 48 24Z" fill="#6caa79"/>
+      <path d="M65 20 59 6 59 17 50 10 54 21 44 18 55 26Z" fill="#37795d"/>
+      <path d="m63 19 5-8-1 9 9-4-5 9Z" fill="#a9c99a"/>
+      <circle cx="54" cy="16" r="2.8" fill="#ffe0a0"/>
+    </g>
+  </defs>
+  <circle cx="50" cy="46" r="34" fill="none" stroke="#275d48" stroke-width="10"/>
+  <g>
+    <use xlink:href="#sprig"/><use xlink:href="#sprig" transform="rotate(36 50 46)"/>
+    <use xlink:href="#sprig" transform="rotate(72 50 46)"/><use xlink:href="#sprig" transform="rotate(108 50 46)"/>
+    <use xlink:href="#sprig" transform="rotate(144 50 46)"/><use xlink:href="#sprig" transform="rotate(180 50 46)"/>
+    <use xlink:href="#sprig" transform="rotate(216 50 46)"/><use xlink:href="#sprig" transform="rotate(252 50 46)"/>
+    <use xlink:href="#sprig" transform="rotate(288 50 46)"/><use xlink:href="#sprig" transform="rotate(324 50 46)"/>
+  </g>
+  <path fill="#f8d78e" d="m50 28 3.8 10.8 11.5.5-9 7.1 3 11.1-9.3-6.7-9.3 6.7 3-11.1-9-7.1 11.5-.5Z"/>
+  <g fill="#d94952" stroke="#80213a" stroke-width="1.6">
+    <path d="M50 77 37 101l-3-9-9 1 18-21m8 5 13 24 3-9 9 1-18-21"/>
+    <path d="M49 78Q24 84 29 65q13-2 21 10 10-13 22-10 4 20-21 13Z"/>
+    <rect x="45" y="71" width="11" height="11" rx="4"/>
+  </g>
+  <g fill="#f16461"><circle cx="19" cy="34" r="4"/><circle cx="25" cy="31" r="3"/><circle cx="80" cy="55" r="4"/><circle cx="75" cy="60" r="3"/></g>
+</svg>

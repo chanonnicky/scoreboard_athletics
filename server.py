@@ -422,6 +422,31 @@ def apply_command(cmd):
                 old = activities.get(key, {})
                 activities[key] = {"roster": roster if cmd.get("replaceRoster") else old.get("roster", []),
                                    "prizes": prizes if cmd.get("replacePrizes") else old.get("prizes", [])}
+            elif action == "xmasChangePerson":
+                key = cmd.get("activity")
+                if key not in ("stars", "charity"):
+                    raise ValueError("bad activity")
+                roster = activities.setdefault(key, {"roster": [], "prizes": []}).setdefault("roster", [])
+                operation = cmd.get("operation")
+                old_number = str(cmd.get("originalNumber", "")).strip()
+                index = next((i for i, person in enumerate(roster) if str(person.get("number", "")).strip() == old_number), None)
+                if operation not in ("add", "edit", "delete") or (operation != "add" and index is None):
+                    raise ValueError("participant not found")
+                if operation == "delete":
+                    del roster[index]
+                else:
+                    person = cmd.get("person") or {}
+                    number = str(person.get("number", "")).strip()
+                    cleaned = {field: str(person.get(field, "")).strip() for field in ("first", "last", "grade", "room")}
+                    if not number or not all(cleaned.values()):
+                        raise ValueError("incomplete participant")
+                    if any(i != index and str(existing.get("number", "")).strip() == number for i, existing in enumerate(roster)):
+                        raise ValueError("duplicate participant number")
+                    entry = dict(number=number, **cleaned)
+                    if operation == "add":
+                        roster.append(entry)
+                    else:
+                        roster[index] = entry
             elif action == "xmasSaveResult":
                 if cmd.get("requestId") and any(r.get("requestId") == cmd["requestId"] for r in results):
                     return
@@ -429,9 +454,27 @@ def apply_command(cmd):
                 activity = activities.get(key, {})
                 person = next((p for p in activity.get("roster", []) if str(p.get("number", "")).strip() == str(cmd.get("number", "")).strip()), None)
                 prize = next((p for p in activity.get("prizes", []) if p.get("id") == cmd.get("prizeId")), None)
+                original = person
+                if "person" in cmd:
+                    number = str(cmd.get("number", "")).strip()
+                    if not number or not isinstance(cmd["person"], dict):
+                        raise ValueError("invalid participant")
+                    expected = cmd.get("originalPerson")
+                    fields = ("first", "last", "grade", "room")
+                    if (person is None) != (expected is None) or (person and (
+                            not isinstance(expected, dict) or any(person.get(f, "") != expected.get(f, "") for f in fields))):
+                        raise ValueError("participant changed")
+                    person = {"number": number}
+                    for field in fields:
+                        value = cmd["person"].get(field)
+                        if not isinstance(value, str) or not value.strip():
+                            raise ValueError("incomplete participant")
+                        person[field] = value.strip()
                 if not person or not prize:
                     raise ValueError("person or prize not found")
                 existing = next((r for r in results if r.get("id") == cmd.get("id")), None)
+                if cmd.get("id") and (not existing or existing["activity"] != key):
+                    raise ValueError("result changed")
                 used = sum(1 for r in results if r.get("activity") == key and r.get("prizeId") == prize.get("id") and r is not existing)
                 if used >= int(prize.get("quantity", 1)):
                     raise ValueError("prize quantity exhausted")
@@ -439,12 +482,45 @@ def apply_command(cmd):
                          "number": str(person["number"]), "person": person.copy(), "prizeId": prize["id"],
                          "prize": prize.copy(), "savedAt": int(time.time() * 1000)}
                 entry["requestId"] = cmd.get("requestId")
+                if "person" in cmd:
+                    roster = activity["roster"]
+                    if original is None:
+                        roster.append(person)
+                    else:
+                        roster[roster.index(original)] = person
                 if existing:
+                    if existing.get("airedAt"):
+                        entry["airedAt"] = existing["airedAt"]
                     results[results.index(existing)] = entry
                 else:
                     results.append(entry)
             elif action == "xmasDeleteResult":
                 x["results"] = [r for r in results if r.get("id") != cmd.get("id")]
+            elif action == "xmasChangeItem":
+                items = x.setdefault("items", [])
+                op = cmd.get("operation")
+                item_id = cmd.get("id")
+                index = next((i for i, item in enumerate(items) if item.get("id") == item_id), None)
+                if op not in ("add", "edit", "delete") or (op != "add" and index is None):
+                    raise ValueError("item not found")
+                if op == "delete":
+                    del items[index]
+                else:
+                    title = str(cmd.get("title") or "").strip()
+                    if not title or cmd.get("type") not in ("host", "show", "schedule"):
+                        raise ValueError("invalid item")
+                    item = {"id": _new_id("i") if op == "add" else item_id, "type": cmd["type"],
+                            "title": title, "subtitle": str(cmd.get("subtitle") or "")}
+                    if op == "add":
+                        items.append(item)
+                    else:
+                        items[index] = item
+                on = x.get("onair") or {}
+                if op != "add" and on.get("kind") == "item" and on["data"].get("id") == item_id:
+                    if op == "delete":
+                        x["onair"] = None
+                    else:
+                        on["data"] = item.copy()
             elif action == "xmasSetItems":
                 x["items"] = cmd.get("items", [])
             elif action == "xmasSetSettings":
@@ -472,6 +548,7 @@ def apply_command(cmd):
                     x["onair"] = {"kind": kind, "data": item.copy()}
                 else:
                     raise ValueError("bad graphic kind")
+                x["onair"]["cue"] = _new_id("air")
             elif action == "xmasHide":
                 x["onair"] = None
             else:
@@ -985,7 +1062,7 @@ class Handler(BaseHTTPRequestHandler):
         # สรุปการแข่งขันทั้งงาน สำหรับทีมงาน (ดูอย่างเดียว)
         if path == "/summary":
             return self._serve_path(os.path.join(PUBLIC, "summary.html"))
-        if path in ("/christmas", "/christmas/results", "/christmas/control", "/christmas/setup", "/christmas/monitor"):
+        if path in ("/christmas", "/christmas/results", "/christmas/control", "/christmas/setup", "/christmas/monitor", "/christmas/roster"):
             return self._serve_path(os.path.join(PUBLIC, "christmas.html"))
         if path == "/live/christmas":
             return self._serve_path(os.path.join(PUBLIC, "christmas-live.html"))
