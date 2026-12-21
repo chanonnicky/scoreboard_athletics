@@ -276,3 +276,21 @@ body.xmas-control .with-program main {min-width:0;width:100%;margin:0;padding:0}
 .xmas-layer.lower.in .xl3-holly {animation:xl3Pop var(--xmas-anim,450ms) cubic-bezier(.2,.9,.3,1) calc(var(--xmas-anim,450ms) * .85) both}
 .xmas-layer.lower.in .xl3 .xmas-lights {animation:xLightOn calc(var(--xmas-anim,450ms) * .4) steps(3) calc(var(--xmas-anim,450ms) * .6) both}
 .xmas-layer.lower.out .xl3-holly,.xmas-layer.lower.out .xl3 .xmas-lights {opacity:1;animation:none}
+/* air buttons toggle: the one for what is on air reads "■ ลงจอ" */
+button.is-live {background:#fff1f2;color:#b4233a;border-color:#e58a98;font-weight:bold}
+button.is-live:hover {background:#ffe1e5}
+/* on-air indicators on the control pages */
+.onair-status {padding:6px 12px;border-radius:99px;background:#eef2ee;color:#5d6d63;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:46vw}
+.onair-status.is-on {background:#c8243c;color:#fff;font-weight:bold;box-shadow:0 0 0 3px #f6c3cb}
+.onair-dot {display:inline-block;width:10px;height:10px;margin-right:7px;border-radius:50%;background:#ff3b52;vertical-align:0;box-shadow:0 0 0 0 #ff3b5299;animation:onairPulse 1.2s ease-out infinite}
+.onair-status.is-on .onair-dot {background:#fff}
+@keyframes onairPulse {0%{box-shadow:0 0 0 0 #ff3b5299}100%{box-shadow:0 0 0 9px #ff3b5200}}
+.onair-badge {display:inline-flex;align-items:center;margin-left:10px;padding:4px 11px;border-radius:99px;background:#ffe1e5;color:#b4233a;font-size:14px;font-weight:bold;vertical-align:middle}
+.air-row {display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:8px 0;padding:6px;border-radius:12px}
+.air-row small {color:#7a877f}
+.air-row.is-on {background:#fff1f2;box-shadow:inset 0 0 0 2px #e58a98}
+tr.is-on td {background:#fff1f2}
+tr.is-on td:first-child {box-shadow:inset 4px 0 0 #c8243c}
+.card.is-on {box-shadow:inset 0 0 0 2px #e58a98,0 5px 18px #72492613}
+.pill.onair {background:#c8243c;color:#fff;font-weight:bold}
+.pill.onair::before {content:"";display:inline-block;width:8px;height:8px;margin-right:6px;border-radius:50%;background:#fff;animation:onairPulse 1.2s ease-out infinite}
