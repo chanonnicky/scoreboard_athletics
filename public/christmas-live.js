@@ -9,13 +9,18 @@
     var value = result.number == null ? (result.person || {}).number : result.number;
     return value == null || value === "" ? "—" : String(value);
   }
+  function fullName(p) {
+    p = p || {};
+    return ([String(p.title || "").trim() + String(p.first || "").trim(), String(p.last || "").trim()])
+      .filter(Boolean).join(" ");
+  }
   function boardHeading(title) {
     return '<div class="holiday-heading"><img class="xmas-brand" src="/christmas-art/thai-color-logo.png" alt=""><h1>' + e(title) + '</h1>' +
       '<div class="holiday-ornaments" aria-hidden="true"><i></i><i></i><i></i></div></div>';
   }
   function lowerThird(label, title, detail, image, number) {
     return '<article class="christmas-lower"><img class="xmas-brand" src="/christmas-art/thai-color-logo.png" alt=""><div class="pine-mark" aria-hidden="true"></div>' +
-      (number == null ? '' : '<div class="draw-ticket"><span>หมายเลข</span><strong>' + e(number) + '</strong></div>') +
+      (number == null ? '' : '<div class="draw-ticket"><span>รหัสประจำตัว</span><strong>' + e(number) + '</strong></div>') +
       '<div class="lower-copy"><div class="lower-label">' + e(label) + '</div>' +
       '<h1>' + e(title) + '</h1>' + (detail ? '<p>' + e(detail) + '</p>' : '') + '</div>' +
       (image ? '<img class="lower-prize" src="' + e(image) + '" alt="">' : '') + '</article>';
@@ -25,18 +30,16 @@
     if (a.kind === "winner") {
       var p = d.person || {}, r = d.prize || {};
       var activity = d.activity === "stars" ? "สอยดาว" : "SD Charity";
-      var group = [p.grade, p.room].filter(Boolean).join("/");
-      var detail = [group && "ชั้น " + group, r.name].filter(Boolean).join("  ·  ");
-      return lowerThird("ผู้ได้รับรางวัล · " + activity, [p.first,p.last].filter(Boolean).join(" "), detail, r.image || (d.prize || {}).image, drawNumber(d));
+      return lowerThird("ผู้ได้รับรางวัล · " + activity, fullName(p), r.name || "", r.image || (d.prize || {}).image, drawNumber(d));
     }
     if (a.kind === "table") {
       var rows = Array.isArray(a.data) ? a.data : [], start = Math.max(0, Number(a.page) || 0) * 10;
       return '<article class="board">' + boardHeading("ผู้ได้รับรางวัล") + '<p>' +
         (a.activity === "stars" ? "รางวัลใหญ่สอยดาว" : a.activity === "charity" ? "SD Charity" : "รวมทั้งหมด") +
-        '</p><table><thead><tr><th>หมายเลข</th><th>กิจกรรม</th><th>ผู้ได้รับรางวัล</th><th>ชั้น/ห้อง</th><th>รางวัล</th></tr></thead><tbody>' +
-        rows.slice(start, start + 10).map(function (r) { var p = r.person || {}; return '<tr><td class="draw-cell">' + e(drawNumber(r)) + '</td><td>' +
-          (r.activity === "stars" ? "สอยดาว" : "SD Charity") + '</td><td>' + e((p.first || "") + " " + (p.last || "")) +
-          '</td><td>' + e(p.grade) + '/' + e(p.room) + '</td><td>' + e((r.prize || {}).name) + '</td></tr>'; }).join("") +
+        '</p><table><thead><tr><th>รหัสประจำตัว</th><th>กิจกรรม</th><th>ผู้ได้รับรางวัล</th><th>รางวัล</th></tr></thead><tbody>' +
+        rows.slice(start, start + 10).map(function (r) { return '<tr><td class="draw-cell">' + e(drawNumber(r)) + '</td><td>' +
+          (r.activity === "stars" ? "สอยดาว" : "SD Charity") + '</td><td>' + e(fullName(r.person)) +
+          '</td><td>' + e((r.prize || {}).name) + '</td></tr>'; }).join("") +
         '</tbody></table><p>หน้า ' + (Math.floor(start / 10) + 1) + ' / ' + Math.max(1, Math.ceil(rows.length / 10)) + '</p></article>';
     }
     if (a.kind === "item") return d.type === "schedule"

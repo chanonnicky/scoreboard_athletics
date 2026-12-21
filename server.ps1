@@ -635,9 +635,9 @@ $Lib = {
             $person = $cmd["person"]
             $number = ([string]$person["number"]).Trim()
             if (-not $number) { throw "incomplete participant" }
-            foreach ($field in @("first","last","grade","room")) { if (-not ([string]$person[$field]).Trim()) { throw "incomplete participant" } }
+            foreach ($field in @("first","last")) { if (-not ([string]$person[$field]).Trim()) { throw "incomplete participant" } }
             for ($i = 0; $i -lt $roster.Count; $i++) { if ($i -ne $index -and ([string]$roster[$i]["number"]).Trim() -ceq $number) { throw "duplicate participant number" } }
-            $entry = @{ number=$number; first=([string]$person["first"]).Trim(); last=([string]$person["last"]).Trim(); grade=([string]$person["grade"]).Trim(); room=([string]$person["room"]).Trim() }
+            $entry = @{ number=$number; title=([string]$person["title"]).Trim(); first=([string]$person["first"]).Trim(); last=([string]$person["last"]).Trim(); grade=([string]$person["grade"]).Trim(); room=([string]$person["room"]).Trim() }
             if ($operation -eq "add") { [void]$roster.Add($entry) } else { $roster[$index] = $entry }
           }
           $act["roster"] = $roster.ToArray()
@@ -663,10 +663,13 @@ $Lib = {
             $expected = $cmd["originalPerson"]
             if (($null -eq $original) -ne ($null -eq $expected)) { throw "participant changed" }
             $person = @{ number = $number }
-            foreach ($field in @("first","last","grade","room")) {
+            foreach ($field in @("title","first","last","grade","room")) {
               if ($original -and ($expected -isnot [System.Collections.IDictionary] -or [string]$original[$field] -cne [string]$expected[$field])) { throw "participant changed" }
-              if ($draft[$field] -isnot [string] -or -not $draft[$field].Trim()) { throw "incomplete participant" }
-              $person[$field] = $draft[$field].Trim()
+              $value = $draft[$field]
+              if ($null -ne $value -and $value -isnot [string]) { throw "incomplete participant" }
+              $value = ([string]$value).Trim()
+              if (($field -eq "first" -or $field -eq "last") -and -not $value) { throw "incomplete participant" }
+              $person[$field] = $value
             }
           }
           if (-not $person -or -not $prize) { throw "person or prize not found" }

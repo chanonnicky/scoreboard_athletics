@@ -437,8 +437,8 @@ def apply_command(cmd):
                 else:
                     person = cmd.get("person") or {}
                     number = str(person.get("number", "")).strip()
-                    cleaned = {field: str(person.get(field, "")).strip() for field in ("first", "last", "grade", "room")}
-                    if not number or not all(cleaned.values()):
+                    cleaned = {field: str(person.get(field) or "").strip() for field in ("title", "first", "last", "grade", "room")}
+                    if not number or not cleaned["first"] or not cleaned["last"]:
                         raise ValueError("incomplete participant")
                     if any(i != index and str(existing.get("number", "")).strip() == number for i, existing in enumerate(roster)):
                         raise ValueError("duplicate participant number")
@@ -460,16 +460,19 @@ def apply_command(cmd):
                     if not number or not isinstance(cmd["person"], dict):
                         raise ValueError("invalid participant")
                     expected = cmd.get("originalPerson")
-                    fields = ("first", "last", "grade", "room")
+                    fields = ("title", "first", "last", "grade", "room")
                     if (person is None) != (expected is None) or (person and (
-                            not isinstance(expected, dict) or any(person.get(f, "") != expected.get(f, "") for f in fields))):
+                            not isinstance(expected, dict) or any(str(person.get(f) or "") != str(expected.get(f) or "") for f in fields))):
                         raise ValueError("participant changed")
                     person = {"number": number}
                     for field in fields:
                         value = cmd["person"].get(field)
-                        if not isinstance(value, str) or not value.strip():
+                        if value is not None and not isinstance(value, str):
                             raise ValueError("incomplete participant")
-                        person[field] = value.strip()
+                        value = (value or "").strip()
+                        if field in ("first", "last") and not value:
+                            raise ValueError("incomplete participant")
+                        person[field] = value
                 if not person or not prize:
                     raise ValueError("person or prize not found")
                 existing = next((r for r in results if r.get("id") == cmd.get("id")), None)

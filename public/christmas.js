@@ -5,15 +5,21 @@
 document.getElementById("sbToggle").onclick=function(){setMenu(!document.body.classList.contains("sb-open"));};
 document.getElementById("sbBackdrop").onclick=function(){setMenu(false);};
 document.addEventListener("keydown",function(ev){if(ev.key==="Escape")setMenu(false);});
-token.value=localStorage.getItem("cg_token")||"";token.oninput=function(){localStorage.setItem("cg_token",token.value)};function e(v){return String(v==null?"":v).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]})}function msg(t){notice.textContent=t;notice.style.display="block";setTimeout(function(){notice.style.display="none"},3500)}function post(o){var h={"Content-Type":"application/json"};if(token.value)h["X-Token"]=token.value;return fetch("/api/command",{method:"POST",headers:h,body:JSON.stringify(o)}).then(function(r){return r.json().then(function(b){if(!r.ok)throw Error(({"prize quantity exhausted":"รางวัลนี้แจกครบแล้ว กรุณาเลือกรางวัลอื่น","participant changed":"รายชื่อนี้เปลี่ยนจากอีกเครื่อง กรุณาค้นหมายเลขอีกครั้ง","incomplete participant":"กรุณากรอกชื่อ นามสกุล ชั้น และห้องให้ครบ","result changed":"ผลนี้ถูกลบหรือเปลี่ยนกิจกรรมแล้ว"})[b.error]||b.error||"บันทึกไม่สำเร็จ");return b})}).then(function(b){return refresh().then(function(){return b;})}).catch(function(err){msg(err.message);throw err})}function x(){return state.christmas||{activities:{},results:[],items:[]}}function act(){return(x().activities||{})[activity]||{roster:[],prizes:[]}}function rows(){return x().results||[]}function tabs(){return'<div class="card"><label>กิจกรรม<select id="activity"><option value="stars"'+(activity==="stars"?" selected":"")+'>รางวัลใหญ่สอยดาว</option><option value="charity"'+(activity==="charity"?" selected":"")+'>SD Charity</option></select></label></div>'}function status(r){
+token.value=localStorage.getItem("cg_token")||"";token.oninput=function(){localStorage.setItem("cg_token",token.value)};function e(v){return String(v==null?"":v).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]})}function msg(t){notice.textContent=t;notice.style.display="block";setTimeout(function(){notice.style.display="none"},3500)}function post(o){var h={"Content-Type":"application/json"};if(token.value)h["X-Token"]=token.value;return fetch("/api/command",{method:"POST",headers:h,body:JSON.stringify(o)}).then(function(r){return r.json().then(function(b){if(!r.ok)throw Error(({"prize quantity exhausted":"รางวัลนี้แจกครบแล้ว กรุณาเลือกรางวัลอื่น","participant changed":"รายชื่อนี้เปลี่ยนจากอีกเครื่อง กรุณากรอกรหัสประจำตัวอีกครั้ง","incomplete participant":"กรุณากรอกชื่อและนามสกุลให้ครบ","duplicate participant number":"รหัสประจำตัวนี้มีอยู่แล้ว","result changed":"ผลนี้ถูกลบหรือเปลี่ยนกิจกรรมแล้ว"})[b.error]||b.error||"บันทึกไม่สำเร็จ");return b})}).then(function(b){return refresh().then(function(){return b;})}).catch(function(err){msg(err.message);throw err})}function x(){return state.christmas||{activities:{},results:[],items:[]}}function act(){return(x().activities||{})[activity]||{roster:[],prizes:[]}}function rows(){return x().results||[]}function tabs(){return'<div class="card"><label>กิจกรรม<select id="activity"><option value="stars"'+(activity==="stars"?" selected":"")+'>รางวัลใหญ่สอยดาว</option><option value="charity"'+(activity==="charity"?" selected":"")+'>SD Charity</option></select></label></div>'}function status(r){
   var on = x().onair;
   if (on && on.kind === "winner" && on.data.id === r.id) return '<span class="pill onair">กำลังออกจอ</span>';
   return r.airedAt ? '<span class="pill">เคยขึ้นจอแล้ว</span>' : '<span class="pill wait">ยังไม่เคยขึ้นจอ</span>';
 }
+// "เด็กชายคณิณ ธูปเทียนรัตน์" — Thai convention: title attached to the first name.
+function fullName(p) {
+  p = p || {};
+  return ([String(p.title || "").trim() + String(p.first || "").trim(), String(p.last || "").trim()])
+    .filter(Boolean).join(" ");
+}
 function resultTable(arr,buttons){
   if (!arr.length) return '<p>' + (buttons ? 'รอผลจากโต๊ะจับฉลาก' : 'ยังไม่มีผลจับฉลากของกิจกรรมนี้') + '</p>' +
     (buttons ? '<a href="/christmas/results">ไปบันทึกผลจับฉลาก</a>' : '');
-  return'<table><thead><tr><th>หมายเลข</th><th>ชื่อ</th><th>ชั้น/ห้อง</th><th>รางวัล</th><th>สถานะ</th><th></th></tr></thead><tbody>'+arr.map(function(r){var p=r.person||{};return'<tr><td>'+e(r.number)+'</td><td>'+e((p.first||"")+" "+(p.last||""))+'</td><td>'+e(p.grade)+'/'+e(p.room)+'</td><td>'+e((r.prize||{}).name)+'</td><td>'+status(r)+'</td><td>'+(buttons?'<button data-air="'+e(r.id)+'">ขึ้นจอ</button>':'<button data-edit="'+e(r.id)+'">แก้ไข</button> <button data-delete="'+e(r.id)+'">ยกเลิก</button>')+'</td></tr>'}).join("")+'</tbody></table>'}function results() {
+  return'<table><thead><tr><th>รหัสประจำตัว</th><th>ชื่อ-นามสกุล</th><th>รางวัล</th><th>สถานะ</th><th></th></tr></thead><tbody>'+arr.map(function(r){return'<tr><td>'+e(r.number)+'</td><td>'+e(fullName(r.person))+'</td><td>'+e((r.prize||{}).name)+'</td><td>'+status(r)+'</td><td>'+(buttons?'<button data-air="'+e(r.id)+'">ขึ้นจอ</button>':'<button data-edit="'+e(r.id)+'">แก้ไข</button> <button data-delete="'+e(r.id)+'">ยกเลิก</button>')+'</td></tr>'}).join("")+'</tbody></table>'}function results() {
   var current = act(), records = rows().filter(function (r) { return r.activity === activity; });
   var editing = records.find(function (r) { return r.id === selected; });
   var options = current.prizes.map(function (p) {
@@ -24,24 +30,26 @@ function resultTable(arr,buttons){
   }).join("");
   app.innerHTML = tabs() + '<form class="card" id="resultForm"><h2>' +
     (editing ? 'แก้ไขผลจับฉลาก' : 'บันทึกผลจับฉลาก') + '</h2><div class="grid">' +
-    '<label>หมายเลขที่จับได้<input id="number" autocomplete="off" required></label>' +
+    '<label>รหัสประจำตัว (StudentID) ที่จับได้<input id="number" autocomplete="off" inputmode="numeric" required></label>' +
     '<label>รางวัล<select id="prize" required>' + options + '</select></label></div>' +
     (options ? '' : '<p>ยังไม่มีรางวัลในกิจกรรมนี้ <a href="/christmas/setup">เพิ่มรางวัล</a></p>') +
-    '<p id="lookup" aria-live="polite"></p><button type="button" id="changePerson" hidden></button>' +
+    '<div id="lookup" class="xmas-lookup" aria-live="polite"></div><button type="button" id="changePerson" hidden></button>' +
     '<div id="personFields" hidden></div><p><button class="primary" id="save">บันทึกผล</button> ' +
     (editing ? '<button type="button" id="cancelEdit">ยกเลิกการแก้ไข</button>' : '') +
     '</p></form><div class="card"><h2>ผลที่บันทึกแล้ว</h2>' + resultTable(records.slice().reverse(),false) + '</div>';
   var form = document.getElementById("resultForm"), number = form.elements.number;
   var prize = form.elements.prize, save = form.elements.save;
   var change = form.elements.changePerson, fields = document.getElementById("personFields");
-  var names = ["first","last","grade","room"], labels = ["ชื่อ","นามสกุล","ชั้น","ห้อง"];
+  var names = ["title","first","last"], labels = ["คำนำหน้า","ชื่อ","นามสกุล"], required = {first:true,last:true};
   var original, requestId, busy = false;
   function lookup() {
     var value = number.value.trim();
     original = act().roster.find(function (p) { return String(p.number).trim() === value; });
-    document.getElementById("lookup").textContent = !value ? "กรอกหมายเลขเพื่อค้นชื่อ" :
-      original ? [original.first,original.last,original.grade + "/" + original.room].join(" ") :
-      "ไม่พบหมายเลข " + value + " ในกิจกรรมนี้";
+    var prior = value ? records.filter(function (r) { return String(r.number).trim() === value && r.id !== selected; }) : [];
+    document.getElementById("lookup").innerHTML = !value ? '<span class="hint">พิมพ์รหัสประจำตัวเพื่อค้นชื่อ</span>' :
+      original ? '<div class="who"><span class="who-id">' + e(original.number) + '</span><strong>' + e(fullName(original)) + '</strong></div>' +
+        (prior.length ? '<div class="warn">คนนี้ได้รางวัลแล้ว: ' + e(prior.map(function (r) { return (r.prize || {}).name; }).join(", ")) + '</div>' : '') :
+      '<div class="warn">ไม่พบรหัสประจำตัว ' + e(value) + ' ในรายชื่อกิจกรรมนี้</div>';
     change.hidden = !value;
     change.textContent = original ? "แก้ข้อมูลผู้ร่วมกิจกรรม" : "เพิ่มผู้ร่วมกิจกรรม";
     fields.innerHTML = "";
@@ -51,14 +59,14 @@ function resultTable(arr,buttons){
   }
   change.onclick = function () {
     fields.innerHTML = '<div class="grid">' + names.map(function (key,i) {
-      return '<label>' + labels[i] + '<input required name="' + key + '" value="' +
+      return '<label>' + labels[i] + '<input' + (required[key] ? ' required' : '') + ' name="' + key + '" value="' +
         e(original && original[key]) + '"></label>';
     }).join("") + '</div>';
     fields.hidden = false;
     change.hidden = true;
     save.disabled = !prize.value;
     save.textContent = original ? "บันทึกข้อมูลและผล" : "เพิ่มรายชื่อและบันทึกผล";
-    form.elements.first.focus();
+    form.elements.title.focus();
   };
   number.oninput = lookup;
   form.oninput = function () { requestId = null; };
@@ -85,11 +93,11 @@ function resultTable(arr,buttons){
     post(command).then(function () {
       selected = "";
       render();
-      msg("บันทึกหมายเลข " + command.number + " · " + prizeName + " แล้ว");
+      msg("บันทึกรหัส " + command.number + " · " + prizeName + " แล้ว");
     }).catch(function () { busy = false; save.disabled = false; });
   };
 }
-function monitor(){var a=act(),r=rows().filter(function(z){return z.activity===activity}),slots=[];a.prizes.forEach(function(p){for(var i=0;i<Number(p.quantity||0);i++){var z=r.filter(function(t){return t.prizeId===p.id})[i];slots.push('<tr><td>'+e(p.name)+' '+(i+1)+'/'+e(p.quantity)+'</td><td>'+(z?e((z.person.first||"")+" "+(z.person.last||""))+" · "+e(z.person.grade)+"/"+e(z.person.room):"—")+'</td><td>'+(z?(z.person.first&&z.person.last&&z.person.grade&&z.person.room?'<span class="pill">พร้อมขึ้น Live</span>':'<span class="pill wait">ต้องตรวจข้อมูล</span>'):'<span class="pill wait">รอกรอกผล</span>')+'</td><td>'+(z?status(z):"—")+'</td></tr>')}});app.innerHTML=tabs()+'<div class="card"><h2>ติดตามผลการจับฉลาก · '+r.length+'/'+slots.length+' รายการ</h2><p>แจกรางวัลแล้ว '+r.length+' · คงเหลือ '+Math.max(0,slots.length-r.length)+' · อัปเดตอัตโนมัติ</p><table><thead><tr><th>รางวัล</th><th>ผู้ได้รับรางวัล</th><th>ข้อมูล</th><th>Live</th></tr></thead><tbody>'+slots.join("")+'</tbody></table></div>'}function control() {
+function monitor(){var a=act(),r=rows().filter(function(z){return z.activity===activity}),slots=[];a.prizes.forEach(function(p){for(var i=0;i<Number(p.quantity||0);i++){var z=r.filter(function(t){return t.prizeId===p.id})[i];slots.push('<tr><td>'+e(p.name)+' '+(i+1)+'/'+e(p.quantity)+'</td><td>'+(z?e(z.number)+" · "+e(fullName(z.person)):"—")+'</td><td>'+(z?(z.person.first&&z.person.last?'<span class="pill">พร้อมขึ้น Live</span>':'<span class="pill wait">ต้องตรวจข้อมูล</span>'):'<span class="pill wait">รอกรอกผล</span>')+'</td><td>'+(z?status(z):"—")+'</td></tr>')}});app.innerHTML=tabs()+'<div class="card"><h2>ติดตามผลการจับฉลาก · '+r.length+'/'+slots.length+' รายการ</h2><p>แจกรางวัลแล้ว '+r.length+' · คงเหลือ '+Math.max(0,slots.length-r.length)+' · อัปเดตอัตโนมัติ</p><table><thead><tr><th>รางวัล</th><th>ผู้ได้รับรางวัล</th><th>ข้อมูล</th><th>Live</th></tr></thead><tbody>'+slots.join("")+'</tbody></table></div>'}function control() {
   var records = rows().filter(function (r) { return r.activity === activity; });
   records.sort(function (a,b) { return b.savedAt - a.savedAt; });
   var items = x().items || [];
@@ -128,60 +136,19 @@ function monitor(){var a=act(),r=rows().filter(function(z){return z.activity===a
     };
   });
 }
-function parseCSV(text){var lines=text.replace(/^\uFEFF/,"").trim().split(/\r?\n/);return lines.map(function(l){return l.split(",").map(function(v){return v.trim().replace(/^"|"$/g,"")})})}function setup(){var a=act(),items=x().items||[];app.innerHTML=tabs()+'<div class="card"><h2>นำเข้ารายชื่อ</h2><p>เลือกไฟล์ CSV หรือ XLSX ที่เรียงคอลัมน์ตามนี้<br>หมายเลข · ชื่อ · นามสกุล · ชั้น · ห้อง</p><input type="file" id="rosterfile" accept=".csv,.xlsx,text/csv"><button id="import">นำเข้าไฟล์</button><p>รายชื่อปัจจุบัน '+a.roster.length+' คน</p></div><div class="card"><h2>รางวัล</h2><div class="grid"><label>ชื่อรางวัล<input id="pname"></label><label>จำนวนที่แจก<input id="pqty" type="number" min="1" value="1"></label><label>ภาพรางวัล (ถ้ามี)<input id="pimage" type="file" accept="image/*"></label></div><button id="addprize">เพิ่มรางวัล</button><ul>'+a.prizes.map(function(p){return'<li>'+e(p.name)+' × '+e(p.quantity)+'</li>'}).join("")+'</ul></div><div class="card"><h2>Lower third / กำหนดการ</h2><div id="itemEditor"></div></div><div class="card"><h2>แอนิเมชันภาพ Live</h2><label>ความเร็ว (มิลลิวินาที) <input id="animMs" type="number" min="0" max="2000" step="50" value="'+e((x().settings||{}).animMs==null?450:x().settings.animMs)+'"></label><button id="saveAnim">บันทึกความเร็ว</button></div>';document.getElementById("saveAnim").onclick=function(){post({action:"xmasSetSettings",animMs:Number(document.getElementById("animMs").value)})};document.getElementById("import").onclick=function(){var f=document.getElementById("rosterfile").files[0];if(!f)return msg("เลือกไฟล์รายชื่อ CSV หรือ XLSX ก่อน");window.parseXmasFile(f).then(function(list){if(list[0]&&list[0][0].includes("หมายเลข"))list.shift();var roster=list.map(function(v){return{number:String(v[0]||"").trim(),first:v[1]||"",last:v[2]||"",grade:v[3]||"",room:v[4]||""}}),seen={},errors=[];roster.forEach(function(p,i){if(!p.number||seen[p.number])errors.push("แถว "+(i+2)+": หมายเลขว่างหรือซ้ำ");seen[p.number]=true});if(errors.length)return msg(errors.slice(0,3).join("; "));var sample=roster.slice(0,5).map(function(p){return p.number+" "+p.first+" "+p.last}).join("\n");if(!confirm("ใช้รายชื่อชุดนี้ "+roster.length+" คน แทนรายชื่อเดิมของกิจกรรมที่เลือก?\nตัวอย่าง:\n"+sample))return;post({action:"xmasSetActivity",activity:activity,roster:roster,replaceRoster:true}).then(function(){msg("นำเข้าแล้ว")})}).catch(function(err){msg(err.message)})};document.getElementById("addprize").onclick=function(){var name=document.getElementById("pname").value.trim(),qty=Number(document.getElementById("pqty").value);if(!name||qty<1)return msg("กรอกชื่อและจำนวนรางวัล");var f=document.getElementById("pimage").files[0];var done=function(url){var list=a.prizes.slice();list.push({id:"p_"+Date.now(),name:name,quantity:qty,image:url||""});post({action:"xmasSetActivity",activity:activity,prizes:list,replacePrizes:true})};if(!f)return done("");var rd=new FileReader();rd.onload=function(){var h={"Content-Type":"application/json"};if(token.value)h["X-Token"]=token.value;fetch("/api/upload",{method:"POST",headers:h,body:JSON.stringify({dataUrl:rd.result})}).then(function(r){return r.json()}).then(function(o){if(!o.url)throw Error(o.error);done(o.url)}).catch(function(err){msg(err.message)})};rd.readAsDataURL(f)};bindItemEditor(items);bindPrizeEditor(a.prizes);}
-function bindRosterManager(roster) {
-  var host = document.createElement("section");
-  host.id = "rosterManager";
-  host.innerHTML = '<h3>จัดการรายชื่อ (' + roster.length + ' คน)</h3><form class="grid"><label>หมายเลข<input name="number" required></label><label>ชื่อ<input name="first" required></label><label>นามสกุล<input name="last" required></label><label>ชั้น<input name="grade" required></label><label>ห้อง<input name="room" required></label><div><button class="primary" type="submit">เพิ่มรายชื่อ</button> <button type="button" data-cancel-person hidden>ยกเลิก</button></div></form><div class="roster-list"></div>';
-  document.getElementById("import").parentNode.appendChild(host);
-  var form = host.querySelector("form"), editingNumber = null;
-  var fields = form.elements;
-  var list = host.querySelector(".roster-list");
-  function draw() {
-    list.innerHTML = roster.map(function (person) {
-      return '<div class="item-actions"><div><strong>' + e(person.number) + ' · ' + e(person.first) + ' ' + e(person.last) + '</strong><small>' + e(person.grade) + '/' + e(person.room) + '</small></div><button type="button" data-edit-person="' + e(person.number) + '">แก้ไข</button><button type="button" data-delete-person="' + e(person.number) + '">ลบ</button></div>';
-    }).join("");
-  }
-  function clearForm() { form.reset(); editingNumber = null; form.querySelector('[type="submit"]').textContent = "เพิ่มรายชื่อ"; form.querySelector("[data-cancel-person]").hidden = true; }
-  form.querySelector("[data-cancel-person]").onclick = clearForm;
-  form.onsubmit = function (event) {
-    event.preventDefault();
-    var person = {number:fields.number.value.trim(),first:fields.first.value.trim(),last:fields.last.value.trim(),grade:fields.grade.value.trim(),room:fields.room.value.trim()};
-    if (!person.number || !person.first || !person.last || !person.grade || !person.room) return msg("กรอกข้อมูลผู้เข้าร่วมให้ครบ");
-    post({action:"xmasChangePerson",activity:activity,operation:editingNumber ? "edit" : "add",originalNumber:editingNumber,person:person})
-      .then(function () { clearForm(); msg("บันทึกรายชื่อแล้ว"); });
-  };
-  list.onclick = function (event) {
-    var button = event.target.closest("[data-edit-person],[data-delete-person]");
-    if (!button) return;
-    var number = button.getAttribute("data-edit-person") || button.getAttribute("data-delete-person");
-    var person = roster.find(function (item) { return String(item.number) === number; });
-    if (!person) return;
-    if (button.hasAttribute("data-delete-person")) {
-      if (!confirm("ลบรายชื่อ " + person.first + " " + person.last + " (" + person.number + ") หรือไม่? ผลรางวัลที่บันทึกแล้วจะยังคงอยู่")) return;
-      post({action:"xmasChangePerson",activity:activity,operation:"delete",originalNumber:number});
-      return;
-    }
-    editingNumber = number;
-    ["number","first","last","grade","room"].forEach(function (field) { fields[field].value = person[field] || ""; });
-    form.querySelector('[type="submit"]').textContent = "บันทึกการแก้ไข";
-    form.querySelector("[data-cancel-person]").hidden = false;
-    form.scrollIntoView({behavior:"smooth",block:"center"});
-  };
-  draw();
-}
+function parseCSV(text){var lines=text.replace(/^\uFEFF/,"").trim().split(/\r?\n/);return lines.map(function(l){return l.split(",").map(function(v){return v.trim().replace(/^"|"$/g,"")})})}function setup(){var a=act(),items=x().items||[];app.innerHTML=tabs()+'<div class="card"><h2>นำเข้ารายชื่อ</h2><p>เลือกไฟล์ Excel (.xlsx) หรือ CSV ที่มีหัวคอลัมน์ <b>StudentID · TitleName · FirstNameThai · LastNameThai</b> (หรือ รหัสประจำตัว · คำนำหน้า · ชื่อ · นามสกุล) เรียงคอลัมน์แบบไหนก็ได้ คอลัมน์อื่นจะถูกข้าม และถ้ารหัสเดียวกันมีหลายแถว ระบบรวมเป็นคนเดียว<br><small>ถ้าไม่มีหัวคอลัมน์ ระบบจะอ่านตามลำดับ รหัส · คำนำหน้า · ชื่อ · นามสกุล</small></p><input type="file" id="rosterfile" accept=".csv,.xlsx,text/csv"><button id="import">นำเข้าไฟล์</button><p>รายชื่อปัจจุบัน '+a.roster.length+' คน</p></div><div class="card"><h2>รางวัล</h2><div class="grid"><label>ชื่อรางวัล<input id="pname"></label><label>จำนวนที่แจก<input id="pqty" type="number" min="1" value="1"></label><label>ภาพรางวัล (ถ้ามี)<input id="pimage" type="file" accept="image/*"></label></div><button id="addprize">เพิ่มรางวัล</button><ul>'+a.prizes.map(function(p){return'<li>'+e(p.name)+' × '+e(p.quantity)+'</li>'}).join("")+'</ul></div><div class="card"><h2>Lower third / กำหนดการ</h2><div id="itemEditor"></div></div><div class="card"><h2>แอนิเมชันภาพ Live</h2><label>ความเร็ว (มิลลิวินาที) <input id="animMs" type="number" min="0" max="2000" step="50" value="'+e((x().settings||{}).animMs==null?450:x().settings.animMs)+'"></label><button id="saveAnim">บันทึกความเร็ว</button></div>';document.getElementById("saveAnim").onclick=function(){post({action:"xmasSetSettings",animMs:Number(document.getElementById("animMs").value)})};document.getElementById("import").onclick=function(){var f=document.getElementById("rosterfile").files[0];if(!f)return msg("เลือกไฟล์รายชื่อ CSV หรือ XLSX ก่อน");window.parseXmasFile(f).then(function(list){var parsed=window.xmasRosterFromRows(list),roster=parsed.roster;if(parsed.errors.length)return msg(parsed.errors.slice(0,3).join("; ")+(parsed.errors.length>3?" (และอีก "+(parsed.errors.length-3)+")":""));if(!roster.length)return msg("ไม่พบรายชื่อในไฟล์ ตรวจว่ามีคอลัมน์ StudentID และชื่อ");var sample=roster.slice(0,5).map(function(p){return p.number+" "+fullName(p)}).join("\n");if(!confirm("ใช้รายชื่อชุดนี้แทนรายชื่อเดิมของกิจกรรมที่เลือก?\nอ่านได้ "+parsed.rows+" แถว → "+roster.length+" คน"+(parsed.skipped?" (ข้ามแถวที่ไม่มีรหัส "+parsed.skipped+")":"")+(parsed.header?"":"\n(ไม่พบหัวคอลัมน์ อ่านตามลำดับ รหัส · คำนำหน้า · ชื่อ · นามสกุล)")+"\nตัวอย่าง:\n"+sample))return;post({action:"xmasSetActivity",activity:activity,roster:roster,replaceRoster:true}).then(function(){msg("นำเข้าแล้ว")})}).catch(function(err){msg(err.message)})};document.getElementById("addprize").onclick=function(){var name=document.getElementById("pname").value.trim(),qty=Number(document.getElementById("pqty").value);if(!name||qty<1)return msg("กรอกชื่อและจำนวนรางวัล");var f=document.getElementById("pimage").files[0];var done=function(url){var list=a.prizes.slice();list.push({id:"p_"+Date.now(),name:name,quantity:qty,image:url||""});post({action:"xmasSetActivity",activity:activity,prizes:list,replacePrizes:true})};if(!f)return done("");var rd=new FileReader();rd.onload=function(){var h={"Content-Type":"application/json"};if(token.value)h["X-Token"]=token.value;fetch("/api/upload",{method:"POST",headers:h,body:JSON.stringify({dataUrl:rd.result})}).then(function(r){return r.json()}).then(function(o){if(!o.url)throw Error(o.error);done(o.url)}).catch(function(err){msg(err.message)})};rd.readAsDataURL(f)};bindItemEditor(items);bindPrizeEditor(a.prizes);}
 function rosterPage() {
   var roster = act().roster || [], page = 0, pageSize = 50, editingNumber = null;
-  app.innerHTML = tabs() + '<section class="card"><h2>จัดการรายชื่อ</h2><p>ทั้งหมด ' + roster.length + ' คน</p><label>ค้นหาหมายเลข ชื่อ ชั้น หรือห้อง<input id="rosterSearch" type="search" autocomplete="off"></label><form id="rosterForm" class="grid"><label>หมายเลข<input name="number" required></label><label>ชื่อ<input name="first" required></label><label>นามสกุล<input name="last" required></label><label>ชั้น<input name="grade" required></label><label>ห้อง<input name="room" required></label><div><button type="submit" class="primary" id="savePerson">เพิ่มรายชื่อ</button> <button type="button" id="cancelPerson" hidden>ยกเลิก</button></div></form><div id="rosterRows"></div><div class="roster-pager"><button type="button" id="rosterPrev">ก่อนหน้า</button><span id="rosterPageLabel"></span><button type="button" id="rosterNext">ถัดไป</button></div></section>';
+  app.innerHTML = tabs() + '<section class="card"><h2>จัดการรายชื่อ</h2><p>ทั้งหมด ' + roster.length + ' คน</p><label>ค้นหารหัสประจำตัว หรือชื่อ<input id="rosterSearch" type="search" autocomplete="off"></label><form id="rosterForm" class="grid"><label>รหัสประจำตัว<input name="number" required></label><label>คำนำหน้า<input name="title"></label><label>ชื่อ<input name="first" required></label><label>นามสกุล<input name="last" required></label><div><button type="submit" class="primary" id="savePerson">เพิ่มรายชื่อ</button> <button type="button" id="cancelPerson" hidden>ยกเลิก</button></div></form><div id="rosterRows"></div><div class="roster-pager"><button type="button" id="rosterPrev">ก่อนหน้า</button><span id="rosterPageLabel"></span><button type="button" id="rosterNext">ถัดไป</button></div></section>';
   var form = document.getElementById("rosterForm"), fields = form.elements, search = document.getElementById("rosterSearch");
   var rowsHost = document.getElementById("rosterRows"), pageLabel = document.getElementById("rosterPageLabel");
   function draw() {
     var query = search.value.trim().toLowerCase();
-    var matches = roster.filter(function(person){return !query || [person.number,person.first,person.last,person.grade,person.room].join(" ").toLowerCase().indexOf(query)>=0;});
+    var matches = roster.filter(function(person){return !query || [person.number,person.title,person.first,person.last,fullName(person)].join(" ").toLowerCase().indexOf(query)>=0;});
     matches.sort(function(a,b){return String(a.number).localeCompare(String(b.number),"th",{numeric:true});});
     var pages = Math.max(1,Math.ceil(matches.length/pageSize)); page = Math.min(page,pages-1);
     var visible = matches.slice(page*pageSize,(page+1)*pageSize);
-    rowsHost.innerHTML = visible.length ? '<table><thead><tr><th>หมายเลข</th><th>ชื่อ-นามสกุล</th><th>ชั้น/ห้อง</th><th></th></tr></thead><tbody>' + visible.map(function(person){return '<tr><td>'+e(person.number)+'</td><td>'+e(person.first)+' '+e(person.last)+'</td><td>'+e(person.grade)+'/'+e(person.room)+'</td><td><button type="button" data-edit-person="'+e(person.number)+'">แก้ไข</button> <button type="button" data-delete-person="'+e(person.number)+'">ลบ</button></td></tr>';}).join("") + '</tbody></table>' : '<p>ไม่พบรายชื่อ</p>';
+    rowsHost.innerHTML = visible.length ? '<table><thead><tr><th>รหัสประจำตัว</th><th>ชื่อ-นามสกุล</th><th></th></tr></thead><tbody>' + visible.map(function(person){return '<tr><td>'+e(person.number)+'</td><td>'+e(fullName(person))+'</td><td><button type="button" data-edit-person="'+e(person.number)+'">แก้ไข</button> <button type="button" data-delete-person="'+e(person.number)+'">ลบ</button></td></tr>';}).join("") + '</tbody></table>' : '<p>ไม่พบรายชื่อ</p>';
     pageLabel.textContent=(page+1)+" / "+pages+" · พบ "+matches.length+" คน";
     document.getElementById("rosterPrev").disabled=page<=0; document.getElementById("rosterNext").disabled=page>=pages-1;
   }
@@ -190,8 +157,8 @@ function rosterPage() {
   document.getElementById("rosterPrev").onclick=function(){page--;draw();};
   document.getElementById("rosterNext").onclick=function(){page++;draw();};
   document.getElementById("cancelPerson").onclick=clearForm;
-  form.onsubmit=function(event){event.preventDefault();var person={number:fields.number.value.trim(),first:fields.first.value.trim(),last:fields.last.value.trim(),grade:fields.grade.value.trim(),room:fields.room.value.trim()};if(!person.number||!person.first||!person.last||!person.grade||!person.room)return msg("กรอกข้อมูลให้ครบทุกช่อง");post({action:"xmasChangePerson",activity:activity,operation:editingNumber?"edit":"add",originalNumber:editingNumber,person:person}).then(function(){clearForm();msg("บันทึกรายชื่อแล้ว");});};
-  rowsHost.onclick=function(event){var button=event.target.closest("[data-edit-person],[data-delete-person]");if(!button)return;var number=button.getAttribute("data-edit-person")||button.getAttribute("data-delete-person");var person=roster.find(function(item){return String(item.number)===number;});if(!person)return;if(button.hasAttribute("data-delete-person")){if(confirm("ลบรายชื่อ "+person.first+" "+person.last+" ("+person.number+")? ผลรางวัลที่บันทึกแล้วจะยังอยู่"))post({action:"xmasChangePerson",activity:activity,operation:"delete",originalNumber:number});return;}editingNumber=number;["number","first","last","grade","room"].forEach(function(field){fields[field].value=person[field]||"";});document.getElementById("savePerson").textContent="บันทึกการแก้ไข";document.getElementById("cancelPerson").hidden=false;form.scrollIntoView({behavior:"smooth",block:"center"});};
+  form.onsubmit=function(event){event.preventDefault();var old=editingNumber?roster.find(function(item){return String(item.number)===editingNumber;})||{}:{};var person={number:fields.number.value.trim(),title:fields.title.value.trim(),first:fields.first.value.trim(),last:fields.last.value.trim(),grade:old.grade||"",room:old.room||""};if(!person.number||!person.first||!person.last)return msg("กรอกรหัสประจำตัว ชื่อ และนามสกุล");post({action:"xmasChangePerson",activity:activity,operation:editingNumber?"edit":"add",originalNumber:editingNumber,person:person}).then(function(){clearForm();msg("บันทึกรายชื่อแล้ว");});};
+  rowsHost.onclick=function(event){var button=event.target.closest("[data-edit-person],[data-delete-person]");if(!button)return;var number=button.getAttribute("data-edit-person")||button.getAttribute("data-delete-person");var person=roster.find(function(item){return String(item.number)===number;});if(!person)return;if(button.hasAttribute("data-delete-person")){if(confirm("ลบรายชื่อ "+fullName(person)+" ("+person.number+")? ผลรางวัลที่บันทึกแล้วจะยังอยู่"))post({action:"xmasChangePerson",activity:activity,operation:"delete",originalNumber:number});return;}editingNumber=number;["number","title","first","last"].forEach(function(field){fields[field].value=person[field]||"";});document.getElementById("savePerson").textContent="บันทึกการแก้ไข";document.getElementById("cancelPerson").hidden=false;form.scrollIntoView({behavior:"smooth",block:"center"});};
   draw();
 }
 var resultsWithoutRosterPage = results;
@@ -339,11 +306,11 @@ function updateProgramMonitor() {
     if (frame.hasAttribute("src")) frame.removeAttribute("src");
     return;
   }
-  if (!frame.hasAttribute("src")) frame.src = "/live/christmas?v=winner-balanced-2";
+  if (!frame.hasAttribute("src")) frame.src = "/live/christmas?v=studentid-1";
   var graphic = window.christmasOnAir(x()), caption = "จอว่าง";
   if (graphic && graphic.kind === "winner") {
     var person = graphic.data.person || {};
-    caption = "ผู้ชนะ · " + [person.first, person.last].filter(Boolean).join(" ") +
+    caption = "ผู้ชนะ · " + (graphic.data.number || "") + " " + fullName(person) +
       " · " + (graphic.data.prize || {}).name;
   } else if (graphic && graphic.kind === "item") {
     caption = graphic.data.title;

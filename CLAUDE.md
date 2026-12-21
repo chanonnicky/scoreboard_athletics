@@ -21,6 +21,13 @@ The Christmas control uses the sports-style sidebar/on-air shell and an isolated
 preview iframe (`/live/christmas?preview=1`). The live renderer transitions its
 single graphic wrapper on state changes; ordinary polling must not replay it.
 `xmasSetSettings` stores `christmas.settings.animMs` (0..2000 ms) in both servers.
+A roster person is `{number, title, first, last}` — `number` is the StudentID; only `first`/`last`
+are required (`title`, legacy `grade`/`room` optional, never displayed). Every Christmas screen and
+the vMix output show only ID + `fullName()` (title glued to first name, Thai style) + prize.
+Import mapping is `window.xmasRosterFromRows` in `christmas-import.js`: header row found by aliases
+(EN/TH, any order, within 20 rows, extra columns ignored, e.g. the CharitySD export), rows merged by
+StudentID (one row per ticket), positional ID/title/first/last when no header. Prizes are NOT taken
+from the file — they are set up manually and chosen at draw time.
 
 CG Live — a live Character Generator (broadcast graphics) system for school track-and-field
 "sports day" (กีฬาสี). It renders 1st–3rd place **by competitor only — there are no athlete
