@@ -696,7 +696,12 @@ $Lib = {
         }
         "xmasDeleteResult" {
           $x = Get-Xmas
-          $x["results"] = @($x["results"] | Where-Object { [string]$_["id"] -ne [string]$cmd["id"] })
+          # foreach, not "| Where-Object" - see the note in deleteEvent. The pipeline
+          # wrapped results in PSObjects and every later state read/save failed.
+          $rid = [string]$cmd["id"]
+          $kept = [System.Collections.ArrayList]@()
+          foreach ($r in @($x["results"])) { if ([string]$r["id"] -ne $rid) { [void]$kept.Add($r) } }
+          $x["results"] = $kept.ToArray()
         }
         "xmasChangeItem" {
           $x = Get-Xmas
