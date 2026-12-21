@@ -14,16 +14,37 @@
     return ([String(p.title || "").trim() + String(p.first || "").trim(), String(p.last || "").trim()])
       .filter(Boolean).join(" ");
   }
+  // String of twinkling fairy lights. Deterministic markup (no randomness): the
+  // html is part of show()'s signature, so it must not change between polls.
+  function lights(n) {
+    return '<div class="xmas-lights" aria-hidden="true">' + new Array(n + 1).join("<i></i>") + '</div>';
+  }
+  function holly(cls) { return '<div class="xmas-holly ' + cls + '" aria-hidden="true"><b></b></div>'; }
   function boardHeading(title) {
-    return '<div class="holiday-heading"><img class="xmas-brand" src="/christmas-art/thai-color-logo.png" alt=""><h1>' + e(title) + '</h1>' +
+    return '<div class="holiday-heading xb-a">' + lights(30) +
+      '<img class="xmas-brand" src="/christmas-art/thai-color-logo.png" alt=""><h1>' + e(title) + '</h1>' +
       '<div class="holiday-ornaments" aria-hidden="true"><i></i><i></i><i></i></div></div>';
+  }
+  // Full-screen Christmas board (schedule + winners table). Rows carry --i so the
+  // CSS can stagger them in after the board drops down like a hanging sign.
+  function board(cls, title, body) {
+    return '<article class="board xb ' + cls + '"><div class="xb-snow" aria-hidden="true"></div>' +
+      holly("xb-holly-l") + holly("xb-holly-r") + boardHeading(title) + body + '</article>';
+  }
+  function scheduleBody(text) {
+    var lines = String(text || "").split(/\r?\n/).filter(function (s) { return s.trim(); });
+    return '<ol class="xb-schedule-list">' + lines.map(function (line, i) {
+      var m = /^\s*(\d{1,2}[:.]\d{2}(?:\s*[-–]\s*\d{1,2}[:.]\d{2})?)\s*(?:น\.)?\s*(.*)$/.exec(line);
+      return '<li class="xb-row" style="--i:' + i + '">' + (m ? '<span class="xb-time">' + e(m[1]) + '</span><span class="xb-what">' + e(m[2]) + '</span>'
+        : '<span class="xb-star" aria-hidden="true"></span><span class="xb-what">' + e(line.trim()) + '</span>') + '</li>';
+    }).join("") + '</ol>';
   }
   // One centred Christmas lower third for winners and host/show items.
   // Children carry .xl3-a so the CSS can stagger them in after the card wipes open.
   function lowerThird(label, title, detail, image, number, prize) {
     return '<article class="xl3' + (number == null ? '' : ' xl3-winner') + '">' +
       '<div class="xl3-snow" aria-hidden="true"></div><div class="xl3-shine" aria-hidden="true"></div>' +
-      '<div class="xl3-wreath" aria-hidden="true"></div>' +
+      '<div class="xl3-wreath" aria-hidden="true"></div>' + lights(18) + holly("xl3-holly") +
       (number == null ? '' : '<div class="xl3-ticket xl3-a"><span>รหัสประจำตัว</span><strong>' + e(number) + '</strong></div>') +
       '<div class="xl3-copy">' + (label ? '<div class="xl3-label xl3-a">' + e(label) + '</div>' : '') +
       '<h1 class="xl3-a">' + e(title) + '</h1>' +
@@ -48,22 +69,25 @@
     }
     if (a.kind === "table") {
       var rows = Array.isArray(a.data) ? a.data : [], start = Math.max(0, Number(a.page) || 0) * 10;
-      return '<article class="board">' + boardHeading("ผู้ได้รับรางวัล") + '<p>' +
+      return board("xb-table", "ผู้ได้รับรางวัล", '<p class="xb-sub xb-a">' +
         (a.activity === "stars" ? "รางวัลใหญ่สอยดาว" : a.activity === "charity" ? "SD Charity" : "รวมทั้งหมด") +
-        '</p><table><thead><tr><th>รหัสประจำตัว</th><th>กิจกรรม</th><th>ผู้ได้รับรางวัล</th><th>รางวัล</th></tr></thead><tbody>' +
-        rows.slice(start, start + 10).map(function (r) { return '<tr><td class="draw-cell">' + e(drawNumber(r)) + '</td><td>' +
+        '</p><table><thead class="xb-a"><tr><th>รหัสประจำตัว</th><th>กิจกรรม</th><th>ผู้ได้รับรางวัล</th><th>รางวัล</th></tr></thead><tbody>' +
+        rows.slice(start, start + 10).map(function (r, i) { return '<tr class="xb-row" style="--i:' + i + '"><td class="draw-cell">' + e(drawNumber(r)) + '</td><td>' +
           (r.activity === "stars" ? "สอยดาว" : "SD Charity") + '</td><td>' + e(fullName(r.person)) +
-          '</td><td>' + e((r.prize || {}).name) + '</td></tr>'; }).join("") +
-        '</tbody></table><p>หน้า ' + (Math.floor(start / 10) + 1) + ' / ' + Math.max(1, Math.ceil(rows.length / 10)) + '</p></article>';
+          '</td><td class="xb-gift">' + e((r.prize || {}).name) + '</td></tr>'; }).join("") +
+        '</tbody></table><p class="xb-page xb-a">หน้า ' + (Math.floor(start / 10) + 1) + ' / ' + Math.max(1, Math.ceil(rows.length / 10)) + '</p>');
     }
     if (a.kind === "item") return d.type === "schedule"
-      ? '<article class="board">' + boardHeading(d.title) + '<div class="schedule">' + e(d.subtitle).replace(/\n/g, "<br>") + '</div></article>'
+      ? board("xb-sched", d.title, scheduleBody(d.subtitle))
       : lowerThird("", d.title, d.subtitle);
     return "";
   }
   function show(a, settings) {
     var html = a ? markup(a) : "";
-    var sig = JSON.stringify([a && a.kind, a && a.cue, a && a.data && a.data.id, html]);
+    // No `cue` here on purpose: xmasAir mints a new cue on every press, so pressing
+    // "ขึ้นจอ" again on what is already on air must not replay the in-animation.
+    // A different graphic / content / table page still animates; hide → air does too.
+    var sig = JSON.stringify([a && a.kind, a && a.data && a.data.id, html]);
     var ms = Number((settings || {}).animMs); if (!isFinite(ms) || ms < 0 || ms > 2000) ms = 450;
     out.style.setProperty("--xmas-anim", ms + "ms");
     if (sig === last) return;

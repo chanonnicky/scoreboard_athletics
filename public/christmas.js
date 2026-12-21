@@ -306,7 +306,7 @@ function updateProgramMonitor() {
     if (frame.hasAttribute("src")) frame.removeAttribute("src");
     return;
   }
-  if (!frame.hasAttribute("src")) frame.src = "/live/christmas?v=xl3-1";
+  if (!frame.hasAttribute("src")) frame.src = "/live/christmas?v=xmas-3";
   var graphic = window.christmasOnAir(x()), caption = "จอว่าง";
   if (graphic && graphic.kind === "winner") {
     var person = graphic.data.person || {};
