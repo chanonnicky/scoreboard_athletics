@@ -18,19 +18,33 @@
     return '<div class="holiday-heading"><img class="xmas-brand" src="/christmas-art/thai-color-logo.png" alt=""><h1>' + e(title) + '</h1>' +
       '<div class="holiday-ornaments" aria-hidden="true"><i></i><i></i><i></i></div></div>';
   }
-  function lowerThird(label, title, detail, image, number) {
-    return '<article class="christmas-lower"><img class="xmas-brand" src="/christmas-art/thai-color-logo.png" alt=""><div class="pine-mark" aria-hidden="true"></div>' +
-      (number == null ? '' : '<div class="draw-ticket"><span>รหัสประจำตัว</span><strong>' + e(number) + '</strong></div>') +
-      '<div class="lower-copy"><div class="lower-label">' + e(label) + '</div>' +
-      '<h1>' + e(title) + '</h1>' + (detail ? '<p>' + e(detail) + '</p>' : '') + '</div>' +
-      (image ? '<img class="lower-prize" src="' + e(image) + '" alt="">' : '') + '</article>';
+  // One centred Christmas lower third for winners and host/show items.
+  // Children carry .xl3-a so the CSS can stagger them in after the card wipes open.
+  function lowerThird(label, title, detail, image, number, prize) {
+    return '<article class="xl3' + (number == null ? '' : ' xl3-winner') + '">' +
+      '<div class="xl3-snow" aria-hidden="true"></div><div class="xl3-shine" aria-hidden="true"></div>' +
+      '<div class="xl3-wreath" aria-hidden="true"></div>' +
+      (number == null ? '' : '<div class="xl3-ticket xl3-a"><span>รหัสประจำตัว</span><strong>' + e(number) + '</strong></div>') +
+      '<div class="xl3-copy">' + (label ? '<div class="xl3-label xl3-a">' + e(label) + '</div>' : '') +
+      '<h1 class="xl3-a">' + e(title) + '</h1>' +
+      (detail ? '<p class="xl3-a' + (prize ? ' xl3-gift' : '') + '">' + e(detail) + '</p>' : '') + '</div>' +
+      (image ? '<img class="xl3-prize xl3-a" src="' + e(image) + '" alt="">' : '') +
+      '<img class="xl3-brand xl3-a" src="/christmas-art/thai-color-logo.png" alt=""></article>';
+  }
+  // Long Thai names: shrink the name/detail line until it fits instead of wrapping.
+  function fitText(root) {
+    var lines = root.querySelectorAll ? root.querySelectorAll(".xl3-copy h1, .xl3-copy p") : [];
+    for (var i = 0; i < lines.length; i++) {
+      var el = lines[i], size = parseFloat(getComputedStyle(el).fontSize) || 40, min = size * 0.6;
+      while (el.scrollWidth > el.clientWidth + 1 && size > min) { size -= 1; el.style.fontSize = size + "px"; }
+    }
   }
   function markup(a) {
     var d = a.data || {};
     if (a.kind === "winner") {
       var p = d.person || {}, r = d.prize || {};
       var activity = d.activity === "stars" ? "สอยดาว" : "SD Charity";
-      return lowerThird("ผู้ได้รับรางวัล · " + activity, fullName(p), r.name || "", r.image || (d.prize || {}).image, drawNumber(d));
+      return lowerThird("ผู้ได้รับรางวัล · " + activity, fullName(p), r.name || "", r.image || "", drawNumber(d), true);
     }
     if (a.kind === "table") {
       var rows = Array.isArray(a.data) ? a.data : [], start = Math.max(0, Number(a.page) || 0) * 10;
@@ -59,8 +73,8 @@
       setTimeout(function () { if (old.parentNode) old.parentNode.removeChild(old); }, ms + 80); }
     if (!a) return;
     var wrap = document.createElement("div");
-    wrap.className = "xmas-layer " + (a.kind === "table" || (a.kind === "item" && a.data && a.data.type === "schedule") ? "full" : "lower") + (a.kind === "winner" ? " winner-center" : "");
-    wrap.innerHTML = html; out.appendChild(wrap); current = wrap; void wrap.offsetWidth;
+    wrap.className = "xmas-layer " + (a.kind === "table" || (a.kind === "item" && a.data && a.data.type === "schedule") ? "full" : "lower");
+    wrap.innerHTML = html; out.appendChild(wrap); current = wrap; if (typeof getComputedStyle === "function") fitText(wrap); void wrap.offsetWidth;
     requestAnimationFrame(function () { requestAnimationFrame(function () { if (n === seq && wrap.parentNode) wrap.classList.add("in"); }); });
   }
   function tick() {

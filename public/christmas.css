@@ -1,50 +1,9 @@
 @font-face{font-family:Seed;src:url('/fonts/LINESeedSansTH-Regular.woff2')}*{box-sizing:border-box}body{margin:0;font-family:Seed,Arial,sans-serif;background:#fff7ed;color:#244735}header{background:#fffdf8;border-bottom:3px solid #ebc18b;padding:14px 24px;display:flex;align-items:center;gap:24px;flex-wrap:wrap}h1{margin:0}nav{display:flex;gap:8px;flex-wrap:wrap}a,button{font:inherit;border-radius:12px;border:1px solid #cce0cf;padding:9px 14px;background:white;color:#245e47;cursor:pointer;text-decoration:none}a:hover,button:hover{background:#eaf7eb}.active,button.primary{background:#bc4153;color:white}main{max-width:1180px;margin:24px auto;padding:0 18px}.card{background:#fffdf8;border:1px solid #f1dec5;border-radius:18px;padding:20px;margin-bottom:16px;box-shadow:0 5px 18px #72492613}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}label{display:grid;gap:4px}input,select,textarea{font:inherit;border:1px solid #c7d9cd;border-radius:9px;padding:9px;background:white;min-width:0}textarea{width:100%;min-height:110px}table{width:100%;border-collapse:collapse;background:white}th,td{padding:9px;border-bottom:1px solid #e7eee4;text-align:left}th{background:#eaf5e9}.pill{border-radius:99px;padding:4px 9px;background:#e9f6e9}.wait{background:#fff0d9}.onair{background:#ffe1e5}#notice{position:fixed;bottom:16px;right:16px;background:#245e47;color:white;border-radius:10px;padding:10px;display:none}body.live{background:transparent;overflow:hidden;width:100vw;height:100vh}body.live #output{position:absolute;width:1920px;height:1080px;left:50%;top:50%;transform:translate(-50%,-50%) scale(var(--fit,1));transform-origin:center}
-.christmas-lower {
-  position:absolute; left:96px; bottom:72px; display:flex; align-items:center; gap:22px;
-  width:max-content; min-width:380px; max-width:850px; padding:25px 126px 24px 25px;
-  background:
-    repeating-linear-gradient(90deg,transparent 0 28px,#dfbb7730 29px 30px,transparent 31px 58px),
-    repeating-linear-gradient(0deg,transparent 0 15px,#082f272e 15px 29px),
-    linear-gradient(90deg,#73323b 0 90px,#143f34 90px,#11352c 100%); color:#fffaf0;
-  border-left:3px solid #dbbd80; border-radius:3px 9px 9px 3px;
-  box-shadow:0 4px 12px #09201b33;
-}
-.pine-mark {
-  position:absolute;left:0;top:4px;bottom:0;width:153px;height:auto;flex:none;
-  background:url('/christmas-art/christmas-wreath.svg') center/contain no-repeat;
-  background-size:76px auto;background-position:calc(50% - 26px) center;
-}
-.lower-copy {min-width:0;margin-left:120px;overflow-wrap:anywhere}
-.xmas-brand {position:absolute;z-index:2;object-fit:contain}
-.christmas-lower .xmas-brand {top:50%;right:22px;transform:translateY(-50%);width:92px;height:62px}
-.holiday-heading .xmas-brand {top:50%;right:155px;transform:translateY(-50%);width:126px;height:78px}
-.lower-label {font-size:18px;line-height:1.4;color:#ead4a7}
-.christmas-lower h1 {margin:3px 0;font-size:40px;line-height:1.28}
-.christmas-lower p {margin:4px 0 0;font-size:23px;line-height:1.45;color:#e0eae3}
-.lower-prize {width:70px;height:70px;flex:none;object-fit:contain;border-radius:5px;background:#fffaf0}
-.winner-center .christmas-lower {left:50%;bottom:50%;transform:translate(-50%,50%);display:grid;grid-template-columns:190px minmax(0,1fr) 190px;align-items:center;width:min(1420px,calc(100% - 160px));max-width:none;min-height:320px;padding:44px 160px;gap:28px}
-.xmas-layer.lower.in.winner-center .christmas-lower {transform:translate(-50%,50%)}
-.winner-center .christmas-lower h1 {font-size:clamp(28px,3.3vw,64px);line-height:1.2;white-space:nowrap;overflow:visible;text-overflow:clip;letter-spacing:-.025em}
-.winner-center .lower-label {font-size:25px;letter-spacing:.02em}
-.winner-center .christmas-lower p {font-size:30px;margin-top:10px}
-.winner-center .pine-mark {display:none}
-.winner-center .lower-copy {grid-column:2;grid-row:1;width:100%;margin-left:0;text-align:center}
-.winner-center .christmas-lower .xmas-brand {right:28px;width:132px;height:90px}
-.winner-center .lower-prize {grid-column:3;grid-row:1;width:190px;height:190px;justify-self:center;border-radius:14px;padding:8px}
-.winner-center .draw-ticket {grid-column:1;grid-row:1;width:190px;min-height:120px;justify-self:center}
-
-.christmas-lower::after,.board::before {
+.xmas-brand {position:absolute;z-index:2;object-fit:contain}.holiday-heading .xmas-brand {top:50%;right:155px;transform:translateY(-50%);width:126px;height:78px}
+.board::before {
   content:"";position:absolute;top:0;left:0;right:0;height:4px;
   background:repeating-linear-gradient(125deg,#ab3547 0 11px,#f6e9cb 11px 19px,#174639 19px 30px,#d7b474 30px 34px);
 }
-.christmas-lower {overflow:hidden}
-.draw-ticket {
-  flex:0 0 auto;min-width:130px;max-width:200px;min-height:82px;padding:8px 10px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;
-  color:#fff8e8;background:#923445;border:1px solid #dfa38a;border-radius:5px;overflow-wrap:anywhere;
-}
-.draw-ticket span,.draw-ticket strong {display:block;width:100%;text-align:center}
-.draw-ticket span {font-size:15px;white-space:nowrap}
-.draw-ticket strong {font-size:clamp(22px,1.7vw,32px);line-height:1.25;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:visible}
 .board {
   position:absolute;inset:48px 74px;padding:28px 44px;overflow:hidden;border-radius:16px;
   color:#193e33;background:#fff9ed url('/christmas-art/christmas-village.svg') right bottom/480px auto no-repeat;border:2px solid #c6a467;box-shadow:0 8px 30px #06271e55;
@@ -80,31 +39,7 @@
 .board .holiday-heading h1 {max-width:calc(100% - 300px)}
 .board .schedule {max-width:1450px;margin:56px auto 0;padding:24px 36px;border:0;border-top:3px solid #b04751;border-bottom:3px solid #c6a467;background:#fffdf8d9;border-radius:10px;font-size:44px;line-height:1.6}
 .xmas-layer{position:absolute;inset:0;opacity:0;will-change:transform,opacity;pointer-events:none;transition:opacity var(--xmas-anim,450ms) ease,transform var(--xmas-anim,450ms) cubic-bezier(.2,.7,.2,1)}
-.xmas-layer.lower .christmas-lower {
-  clip-path:inset(-12px 100% -12px -12px);transform:translateX(-12px);
-  transition:clip-path var(--xmas-anim,450ms) cubic-bezier(.2,.75,.2,1),transform var(--xmas-anim,450ms) ease-out;
-}
-.xmas-layer.lower.in {opacity:1}
-.xmas-layer.lower.in .christmas-lower {clip-path:inset(-12px);transform:translateX(0)}
-.xmas-layer.lower.out {opacity:0;transition-duration:calc(var(--xmas-anim,450ms) * .55)}
-.xmas-layer.lower.out .christmas-lower {
-  clip-path:inset(-12px -12px 100% -12px);transform:translateY(6px);
-  transition-duration:calc(var(--xmas-anim,450ms) * .55);
-}
-.winner-center .christmas-lower {transform:translate(-50%,50%) scale(.96);transition:transform var(--xmas-anim,650ms) cubic-bezier(.16,1,.3,1),opacity var(--xmas-anim,650ms) ease,clip-path var(--xmas-anim,650ms) cubic-bezier(.2,.75,.2,1)}
-.xmas-layer.lower.in.winner-center .christmas-lower {transform:translate(-50%,50%) scale(1)}
-.xmas-layer.lower.out.winner-center .christmas-lower {transform:translate(-50%,calc(50% + 20px)) scale(.97);opacity:0}
-.xmas-layer.lower.in.winner-center .christmas-lower {animation:winnerCardIn var(--xmas-anim,650ms) cubic-bezier(.16,1,.3,1) both}
-@keyframes winnerCardIn {0%{transform:translate(-50%,calc(50% + 90px)) scale(.82);opacity:0;filter:blur(10px)}65%{transform:translate(-50%,calc(50% - 8px)) scale(1.025);opacity:1;filter:blur(0)}100%{transform:translate(-50%,50%) scale(1);opacity:1}}
-.xmas-layer.lower.out.winner-center .christmas-lower {animation:winnerCardOut calc(var(--xmas-anim,650ms) * .65) cubic-bezier(.55,0,.8,.35) both}
-@keyframes winnerCardOut {0%{transform:translate(-50%,50%) scale(1);opacity:1;filter:blur(0)}100%{transform:translate(-50%,calc(50% - 45px)) scale(.93);opacity:0;filter:blur(7px)}}
-.winner-center .lower-prize {transform:scale(.82) rotate(-5deg);opacity:0;transition:transform calc(var(--xmas-anim,650ms) * .8) cubic-bezier(.2,.9,.25,1.25) 120ms,opacity calc(var(--xmas-anim,650ms) * .55) ease 120ms}
-.xmas-layer.lower.in.winner-center .lower-prize {transform:scale(1) rotate(0);opacity:1}
-.xmas-layer.lower.out.winner-center .lower-prize {transform:scale(.86) rotate(4deg);opacity:0;transition-delay:0ms}
 .xmas-layer.full{transform:scale(.965)}.xmas-layer.full.in{opacity:1;transform:scale(1)}.xmas-layer.full.out{opacity:0;transform:scale(1.03)}
-@media (prefers-reduced-motion:reduce){
-  .xmas-layer,.xmas-layer.lower .christmas-lower,.winner-center .lower-prize {transition:none}
-}
 body.xmas-control{background:#f8f4ec}body.xmas-control header{display:none}body.xmas-control .app{display:flex;min-height:100vh}body.xmas-control .sidebar{width:245px;flex:none;background:#244c3b;color:#fff;padding:24px 16px}body.xmas-control .sidebar a{display:block;margin:5px 0;background:transparent;border:0;color:#fff}body.xmas-control .sidebar a.active{background:#c64658}body.xmas-control .app-main{flex:1;min-width:0}body.xmas-control .topbar{display:flex;background:#fffdf8;padding:14px 22px;align-items:center;gap:16px;border-bottom:2px solid #e6d8c2}body.xmas-control .topbar h1{font-size:22px}body.xmas-control .topbar label{margin-left:auto}body.xmas-control main{max-width:1250px}.xmas-preview{height:310px;overflow:hidden;position:relative;background:repeating-conic-gradient(#ddd 0 25%,#fff 0 50%) 50%/24px 24px;border-radius:12px;border:1px solid #dcc}.xmas-preview iframe{width:1920px;height:1080px;border:0;transform:scale(.26);transform-origin:top left;pointer-events:none}.xmas-preview-card{margin-top:16px}
 @media(max-width:800px){body.xmas-control .app{display:block}body.xmas-control .sidebar{width:auto}body.xmas-control .sidebar a{display:inline-block}}
 
@@ -167,3 +102,79 @@ body.xmas-control .with-program main {min-width:0;width:100%;margin:0;padding:0}
 .xmas-lookup .who-id {font-size:20px;font-weight:700;color:#245e47;font-variant-numeric:tabular-nums}
 .xmas-lookup .who strong {font-size:26px;color:#173f32}
 .xmas-lookup .warn {margin-top:8px;padding:8px 14px;background:#fff4e0;border:1px solid #e8c58a;border-radius:10px;color:#7a4a10}
+
+/* ---- Centred Christmas lower third (winner + host/show items) ------------------
+   One compact card, horizontally centred near the bottom. --xmas-anim (animMs) drives
+   every timing: the card rises + wipes open from the centre, then the ticket, text,
+   prize and logo stagger in; a gold shine sweeps once; snow drifts while on air.
+   Out = wipe closed to the centre + drop. No color-mix()/backdrop-filter (vMix CEF). */
+.xl3 {
+  position:absolute;left:50%;bottom:72px;transform:translateX(-50%);
+  display:flex;align-items:center;gap:22px;width:max-content;min-width:640px;max-width:1360px;
+  padding:16px 26px 16px 34px;color:#fffaf0;border:2px solid #d9b56c;border-radius:14px;
+  background:
+    repeating-linear-gradient(90deg,transparent 0 28px,#dfbb7722 29px 30px,transparent 31px 58px),
+    repeating-linear-gradient(0deg,transparent 0 15px,#082f2733 15px 29px),
+    linear-gradient(100deg,#0f3a2f 0%,#155040 52%,#0f3a2f 100%);
+  box-shadow:0 10px 28px #04140f66,inset 0 0 0 1px #f6e2ae33;
+}
+.xl3::before {content:"";position:absolute;left:10px;right:10px;top:-2px;height:5px;border-radius:0 0 4px 4px;z-index:2;
+  background:repeating-linear-gradient(125deg,#c23a4f 0 10px,#fbf1d8 10px 18px,#c23a4f 18px 28px,#d7b474 28px 31px)}
+.xl3::after {content:"";position:absolute;left:24px;right:24px;bottom:-2px;height:2px;background:linear-gradient(90deg,transparent,#f3d48c,transparent)}
+.xl3-snow,.xl3-shine {position:absolute;inset:0;border-radius:12px;overflow:hidden;pointer-events:none}
+.xl3-snow {opacity:.55;
+  background:
+    radial-gradient(circle,#ffffff 0 1.6px,transparent 2.4px) 0 0/90px 70px,
+    radial-gradient(circle,#ffffffcc 0 1.1px,transparent 1.8px) 30px 20px/60px 50px,
+    radial-gradient(circle,#fff6dd 0 2px,transparent 2.8px) 50px 40px/140px 110px;
+  animation:xl3Snow 9s linear infinite}
+@keyframes xl3Snow {from{background-position:0 0,30px 20px,50px 40px}to{background-position:-30px 70px,10px 120px,90px 150px}}
+.xl3-shine::before {content:"";position:absolute;top:-20%;bottom:-20%;left:-45%;width:30%;transform:skewX(-20deg) translateX(0);opacity:0;
+  background:linear-gradient(90deg,transparent,#fff3cf55 45%,#ffffff88 50%,#fff3cf55 55%,transparent)}
+.xl3-wreath {position:absolute;left:-36px;top:-34px;width:84px;height:84px;z-index:3;
+  background:url('/christmas-art/christmas-wreath.svg') center/contain no-repeat;filter:drop-shadow(0 3px 4px #04140f66)}
+.xl3-ticket {position:relative;z-index:1;flex:none;min-width:132px;padding:9px 14px;text-align:center;
+  color:#fff8e8;background:linear-gradient(160deg,#b13a4d,#8a2a3c);border:1px solid #e7b88f;border-radius:9px;box-shadow:inset 0 0 0 3px #8a2a3c,inset 0 0 0 4px #f0c99a66}
+.xl3-ticket span {display:block;font-size:14px;line-height:1.3;color:#f6dcc0;white-space:nowrap}
+.xl3-ticket strong {display:block;font-size:34px;line-height:1.15;font-variant-numeric:tabular-nums;white-space:nowrap}
+.xl3-copy {position:relative;z-index:1;min-width:0;max-width:840px}
+.xl3-label {font-size:17px;line-height:1.4;color:#efd49b;letter-spacing:.03em;white-space:nowrap}
+.xl3-copy h1 {margin:1px 0 0;font-size:42px;line-height:1.3;white-space:nowrap;overflow:hidden;text-shadow:0 2px 6px #04140f80}
+.xl3-copy p {margin:3px 0 0;font-size:24px;line-height:1.4;color:#e4efe7;white-space:nowrap;overflow:hidden}
+.xl3-gift {color:#fff1c9}
+.xl3-gift::before {content:"";display:inline-block;width:18px;height:18px;margin-right:9px;vertical-align:-2px;border-radius:3px;
+  background:linear-gradient(90deg,transparent 7px,#f2d693 7px 11px,transparent 11px),linear-gradient(transparent 7px,#f2d693 7px 11px,transparent 11px),#c33f52}
+.xl3-prize {position:relative;z-index:1;flex:none;width:92px;height:92px;object-fit:contain;padding:5px;border-radius:10px;background:#fffaf0;border:2px solid #d9b56c}
+.xl3-brand {position:relative;z-index:1;flex:none;width:84px;height:58px;object-fit:contain;margin-left:auto}
+.xl3:not(.xl3-winner) {padding-left:60px}
+.xl3:not(.xl3-winner) .xl3-copy {margin-right:24px}
+
+/* in / out */
+.xmas-layer.lower {opacity:1;transition:none}
+.xmas-layer.lower .xl3,.xmas-layer.lower .xl3-a,.xmas-layer.lower .xl3-wreath {opacity:0}
+.xmas-layer.lower.in .xl3 {animation:xl3Rise var(--xmas-anim,450ms) cubic-bezier(.16,1,.3,1) both,xl3Wipe var(--xmas-anim,450ms) cubic-bezier(.2,.8,.2,1) both}
+@keyframes xl3Rise {0%{opacity:0;transform:translate(-50%,70px) scale(.94)}60%{opacity:1;transform:translate(-50%,-5px) scale(1.01)}100%{opacity:1;transform:translate(-50%,0) scale(1)}}
+@keyframes xl3Wipe {0%{clip-path:inset(0 50% 0 50% round 14px)}100%{clip-path:inset(-90px -90px -90px -90px round 14px)}}
+.xmas-layer.lower.in .xl3-a {animation:xl3Item calc(var(--xmas-anim,450ms) * .9) cubic-bezier(.2,.9,.3,1) calc(var(--xmas-anim,450ms) * .5) both}
+.xmas-layer.lower.in .xl3-label {animation-delay:calc(var(--xmas-anim,450ms) * .45)}
+.xmas-layer.lower.in .xl3-copy h1 {animation-delay:calc(var(--xmas-anim,450ms) * .58)}
+.xmas-layer.lower.in .xl3-copy p {animation-delay:calc(var(--xmas-anim,450ms) * .72)}
+.xmas-layer.lower.in .xl3-ticket,.xmas-layer.lower.in .xl3-prize {animation-name:xl3Pop;animation-duration:var(--xmas-anim,450ms)}
+.xmas-layer.lower.in .xl3-ticket {animation-delay:calc(var(--xmas-anim,450ms) * .35)}
+.xmas-layer.lower.in .xl3-prize {animation-delay:calc(var(--xmas-anim,450ms) * .8)}
+.xmas-layer.lower.in .xl3-brand {animation-delay:calc(var(--xmas-anim,450ms) * .9)}
+.xmas-layer.lower.in .xl3-wreath {animation:xl3Wreath var(--xmas-anim,450ms) cubic-bezier(.2,.9,.3,1.2) calc(var(--xmas-anim,450ms) * .3) both}
+.xmas-layer.lower.in .xl3-shine::before {animation:xl3Shine calc(var(--xmas-anim,450ms) * 2.2) ease-out var(--xmas-anim,450ms) both}
+@keyframes xl3Item {0%{opacity:0;transform:translateY(14px)}100%{opacity:1;transform:none}}
+@keyframes xl3Pop {0%{opacity:0;transform:scale(.6) rotate(-8deg)}70%{opacity:1;transform:scale(1.08) rotate(2deg)}100%{opacity:1;transform:none}}
+@keyframes xl3Wreath {0%{opacity:0;transform:rotate(-140deg) scale(.3)}100%{opacity:1;transform:none}}
+@keyframes xl3Shine {0%{opacity:0;transform:skewX(-20deg) translateX(0)}15%{opacity:1}100%{opacity:0;transform:skewX(-20deg) translateX(560%)}}
+/* out: children hold their final state while the card closes */
+.xmas-layer.lower.out .xl3-a,.xmas-layer.lower.out .xl3-wreath {opacity:1;animation:none}
+.xmas-layer.lower.out .xl3 {animation:xl3Out calc(var(--xmas-anim,450ms) * .7) cubic-bezier(.5,0,.75,0) both}
+@keyframes xl3Out {0%{opacity:1;transform:translate(-50%,0);clip-path:inset(-90px -90px -90px -90px round 14px)}100%{opacity:0;transform:translate(-50%,36px) scale(.97);clip-path:inset(0 50% 0 50% round 14px)}}
+@media (prefers-reduced-motion:reduce){
+  .xmas-layer{transition:none}
+  .xmas-layer.lower.in .xl3,.xmas-layer.lower.in .xl3-a,.xmas-layer.lower.in .xl3-wreath{animation:none;opacity:1}
+  .xl3-snow{animation:none}
+}

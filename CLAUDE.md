@@ -21,6 +21,11 @@ The Christmas control uses the sports-style sidebar/on-air shell and an isolated
 preview iframe (`/live/christmas?preview=1`). The live renderer transitions its
 single graphic wrapper on state changes; ordinary polling must not replay it.
 `xmasSetSettings` stores `christmas.settings.animMs` (0..2000 ms) in both servers.
+Winner and host/show items share one compact centred lower third (`.xl3` in `christmas.css`,
+`lowerThird()` in `christmas-live.js`); every in/out timing derives from `--xmas-anim` (= animMs),
+out finishes at 0.7× so the JS removal at `ms + 80` never cuts it. `fitText()` shrinks long names
+instead of wrapping. Bump the `?v=` on `christmas-live.html` + the preview iframe when CSS/JS change
+(vMix caches hard).
 A roster person is `{number, title, first, last}` — `number` is the StudentID; only `first`/`last`
 are required (`title`, legacy `grade`/`room` optional, never displayed). Every Christmas screen and
 the vMix output show only ID + `fullName()` (title glued to first name, Thai style) + prize.
