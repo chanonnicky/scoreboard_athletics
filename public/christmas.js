@@ -26,10 +26,10 @@ function tableLive(filter, page) {
   var on = window.christmasOnAir(x());
   return !!on && on.kind === "table" && on.activity === filter && on.page === page;
 }
-function resultTable(arr,buttons){
+function resultTable(arr,buttons,showAct){
   if (!arr.length) return '<p>' + (buttons ? 'รอผลจากโต๊ะจับฉลาก' : 'ยังไม่มีผลจับฉลากของกิจกรรมนี้') + '</p>' +
     (buttons ? '<a href="/christmas/results">ไปบันทึกผลจับฉลาก</a>' : '');
-  return'<table><thead><tr><th>รหัสประจำตัว</th><th>ชื่อ-นามสกุล</th><th>รางวัล</th><th>สถานะ</th><th></th></tr></thead><tbody>'+arr.map(function(r){return'<tr'+(isLive("winner",r.id)?' class="is-on"':'')+'><td>'+e(r.number)+'</td><td>'+e(fullName(r.person))+'</td><td>'+e((r.prize||{}).name)+'</td><td>'+status(r)+'</td><td>'+(buttons?(isLive("winner",r.id)?'<button class="is-live" data-air="'+e(r.id)+'">■ ลงจอ</button>':'<button data-air="'+e(r.id)+'">ขึ้นจอ</button>'):'<button data-edit="'+e(r.id)+'">แก้ไข</button> <button data-delete="'+e(r.id)+'">ยกเลิก</button>')+'</td></tr>'}).join("")+'</tbody></table>'}function results() {
+  return'<table><thead><tr>'+(showAct?'<th>กิจกรรม</th>':'')+'<th>รหัสประจำตัว</th><th>ชื่อ-นามสกุล</th><th>รางวัล</th><th>สถานะ</th><th></th></tr></thead><tbody>'+arr.map(function(r){return'<tr'+(isLive("winner",r.id)?' class="is-on"':'')+'>'+(showAct?'<td>'+e(TABLE_LABELS[r.activity]||r.activity)+'</td>':'')+'<td>'+e(r.number)+'</td><td>'+e(fullName(r.person))+'</td><td>'+e((r.prize||{}).name)+'</td><td>'+status(r)+'</td><td>'+(buttons?(isLive("winner",r.id)?'<button class="is-live" data-air="'+e(r.id)+'">■ ลงจอ</button>':'<button data-air="'+e(r.id)+'">ขึ้นจอ</button>'):'<button data-edit="'+e(r.id)+'">แก้ไข</button> <button data-delete="'+e(r.id)+'">ยกเลิก</button>')+'</td></tr>'}).join("")+'</tbody></table>'}function results() {
   var current = act(), records = rows().filter(function (r) { return r.activity === activity; });
   var editing = records.find(function (r) { return r.id === selected; });
   var options = current.prizes.map(function (p) {
@@ -108,11 +108,11 @@ function resultTable(arr,buttons){
   };
 }
 function monitor(){var a=act(),r=rows().filter(function(z){return z.activity===activity}),slots=[];a.prizes.forEach(function(p){for(var i=0;i<Number(p.quantity||0);i++){var z=r.filter(function(t){return t.prizeId===p.id})[i];slots.push('<tr><td>'+e(p.name)+' '+(i+1)+'/'+e(p.quantity)+'</td><td>'+(z?e(z.number)+" · "+e(fullName(z.person)):"—")+'</td><td>'+(z?(z.person.first&&z.person.last?'<span class="pill">พร้อมขึ้น Live</span>':'<span class="pill wait">ต้องตรวจข้อมูล</span>'):'<span class="pill wait">รอกรอกผล</span>')+'</td><td>'+(z?status(z):"—")+'</td></tr>')}});app.innerHTML=tabs()+'<div class="card"><h2>ติดตามผลการจับฉลาก · '+r.length+'/'+slots.length+' รายการ</h2><p>แจกรางวัลแล้ว '+r.length+' · คงเหลือ '+Math.max(0,slots.length-r.length)+' · อัปเดตอัตโนมัติ</p><table><thead><tr><th>รางวัล</th><th>ผู้ได้รับรางวัล</th><th>ข้อมูล</th><th>Live</th></tr></thead><tbody>'+slots.join("")+'</tbody></table></div>'}function control() {
-  var records = rows().filter(function (r) { return r.activity === activity; });
+  var records = rows().slice();
   records.sort(function (a,b) { return b.savedAt - a.savedAt; });
   var items = x().items || [];
   var liveNow = window.christmasOnAir(x()), onTable = liveNow && liveNow.kind === "table" ? liveNow : null;
-  app.innerHTML = tabs() + '<div class="card"><button id="hide">ลงจอ</button> ' +
+  app.innerHTML = '<div class="card"><button id="hide">ลงจอ</button> ' +
     '<a href="/live/christmas" target="_blank">เปิดจอ Live ↗</a></div>' +
     '<div class="card"><h2>Lower Third และกำหนดการ</h2>' +
     (items.length ? items.map(function (item) {
@@ -122,13 +122,12 @@ function monitor(){var a=act(),r=rows().filter(function(z){return z.activity===a
           '<span class="onair-badge"><i class="onair-dot"></i>กำลังออกจอ</span><small>' + kindLabel + '</small></p>'
         : '<p class="air-row"><button class="primary" data-item="' + e(item.id) + '">ขึ้นจอ · ' + e(item.title) + '</button><small>' + kindLabel + '</small></p>';
     }).join("") : '<p>ยังไม่มีข้อความ <a href="/christmas/setup">เพิ่มข้อความ</a></p>') + '</div>' +
-    '<div class="card"><h2>ผู้ชนะรางวัล</h2>' + resultTable(records,true) + '</div>' +
+    '<div class="card"><h2>ผู้ชนะรางวัล</h2>' + resultTable(records,true,true) + '</div>' +
     '<div class="card' + (onTable ? ' is-on' : '') + '"><h2>ตารางรางวัล' + (onTable ? ' <span class="onair-badge"><i class="onair-dot"></i>กำลังออกจอ · ' +
-      TABLE_LABELS[onTable.activity] + ' หน้า ' + (onTable.page + 1) + '</span>' : '') + '</h2><div class="grid"><label>แสดงกิจกรรม<select id="filter">' +
-    '<option value="stars">สอยดาว</option><option value="charity">SD Charity</option>' +
-    '<option value="all">รวมทั้งหมด</option></select></label><label>หน้าตาราง<select id="page"></select></label></div>' +
+      TABLE_LABELS[onTable.activity] + ' หน้า ' + (onTable.page + 1) + '</span>' : '') + '</h2><div class="grid"><label>หน้าตาราง<select id="page"></select></label></div>' +
     '<button class="primary" id="table">ขึ้นจอตารางรางวัล</button></div>';
-  var filter = document.getElementById("filter"), page = document.getElementById("page");
+  var page = document.getElementById("page");
+  tableActivity = "all";
   function pages() {
     var count = rows().filter(function (r) { return tableActivity === "all" || r.activity === tableActivity; }).length;
     var max = Math.max(1, Math.ceil(count / 10));
@@ -143,8 +142,6 @@ function monitor(){var a=act(),r=rows().filter(function(z){return z.activity===a
     tableBtn.className = on ? "is-live" : "primary";
     tableBtn.textContent = on ? "■ ลงจอตารางรางวัล" : "ขึ้นจอตารางรางวัล";
   }
-  filter.value = tableActivity;
-  filter.onchange = function () { tableActivity = filter.value; tablePage = 1; pages(); tableButton(); };
   page.onchange = function () { tablePage = Number(page.value); tableButton(); };
   pages();
   tableButton();
@@ -348,7 +345,7 @@ function updateProgramMonitor() {
   var label = document.getElementById("programCaption");
   if (label.textContent !== caption) label.textContent = caption;
 }
-function render(){updateProgramMonitor();if(state.settings&&state.settings.app!=="christmas"){app.innerHTML="<div class='card'><h2>เลือกผลิตภัณฑ์งานคริสต์มาสก่อน</h2><p>ข้อมูลจะกลับมาเมื่อสลับเข้าผลิตภัณฑ์นี้</p><button class='primary' id='activateChristmas'>สลับไปงานคริสต์มาส</button></div>";document.getElementById("activateChristmas").onclick=function(){post({action:"setApp",app:"christmas"})};return}var path=location.pathname;if(path==="/christmas"){history.replaceState(null,"","/christmas/control"+location.search+location.hash);path="/christmas/control";}Array.prototype.forEach.call(document.querySelectorAll("nav a"),function(a){a.classList.toggle("active",a.pathname===path)});if(path.endsWith("/setup"))setup();else if(path.endsWith("/monitor"))monitor();else if(path.endsWith("/control"))control();else results();document.getElementById("activity").onchange=function(){activity=this.value;sessionStorage.setItem("xmasActivity",activity);selected="";tableActivity=activity;tablePage=1;render()};Array.prototype.forEach.call(document.querySelectorAll("[data-delete]"),function(b){b.onclick=function(){if(confirm("ยกเลิกผลรายการนี้?"))post({action:"xmasDeleteResult",id:b.getAttribute("data-delete")})}});Array.prototype.forEach.call(document.querySelectorAll("[data-edit]"),function(b){b.onclick=function(){var r=rows().find(function(z){return z.id===b.getAttribute("data-edit")});selected=r.id;render();window.scrollTo(0,0)}})}var lastState="";function refresh(){return fetch("/api/state",{cache:"no-store"}).then(function(r){return r.json()}).then(function(s){var signature=JSON.stringify([(s.settings||{}).app,s.christmas||{}]);state=s;
+function render(){updateProgramMonitor();if(state.settings&&state.settings.app!=="christmas"){app.innerHTML="<div class='card'><h2>เลือกผลิตภัณฑ์งานคริสต์มาสก่อน</h2><p>ข้อมูลจะกลับมาเมื่อสลับเข้าผลิตภัณฑ์นี้</p><button class='primary' id='activateChristmas'>สลับไปงานคริสต์มาส</button></div>";document.getElementById("activateChristmas").onclick=function(){post({action:"setApp",app:"christmas"})};return}var path=location.pathname;if(path==="/christmas"){history.replaceState(null,"","/christmas/control"+location.search+location.hash);path="/christmas/control";}Array.prototype.forEach.call(document.querySelectorAll("nav a"),function(a){a.classList.toggle("active",a.pathname===path)});if(path.endsWith("/setup"))setup();else if(path.endsWith("/monitor"))monitor();else if(path.endsWith("/control"))control();else results();var actSel=document.getElementById("activity");if(actSel)actSel.onchange=function(){activity=this.value;sessionStorage.setItem("xmasActivity",activity);selected="";tableActivity=activity;tablePage=1;render()};Array.prototype.forEach.call(document.querySelectorAll("[data-delete]"),function(b){b.onclick=function(){if(confirm("ยกเลิกผลรายการนี้?"))post({action:"xmasDeleteResult",id:b.getAttribute("data-delete")})}});Array.prototype.forEach.call(document.querySelectorAll("[data-edit]"),function(b){b.onclick=function(){var r=rows().find(function(z){return z.id===b.getAttribute("data-edit")});selected=r.id;render();window.scrollTo(0,0)}})}var lastState="";function refresh(){return fetch("/api/state",{cache:"no-store"}).then(function(r){return r.json()}).then(function(s){var signature=JSON.stringify([(s.settings||{}).app,s.christmas||{}]);state=s;
     if(signature!==lastState){
       var num=document.getElementById("number");
       var setupField=location.pathname.endsWith("/setup") && app.contains(document.activeElement) &&
