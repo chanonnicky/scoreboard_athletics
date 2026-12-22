@@ -64,16 +64,12 @@
     var d = a.data || {};
     if (a.kind === "winner") {
       var p = d.person || {}, r = d.prize || {};
-      var activity = d.activity === "stars" ? "สอยดาว" : "SD Charity";
-      return lowerThird("ผู้ได้รับรางวัล · " + activity, fullName(p), r.name || "", r.image || "", drawNumber(d), true);
+      return lowerThird("ผู้ได้รับรางวัล", fullName(p), r.name || "", r.image || "", drawNumber(d), true);
     }
     if (a.kind === "table") {
       var rows = Array.isArray(a.data) ? a.data : [], start = Math.max(0, Number(a.page) || 0) * 10;
-      return board("xb-table", "ผู้ได้รับรางวัล", '<p class="xb-sub xb-a">' +
-        (a.activity === "stars" ? "รางวัลใหญ่สอยดาว" : a.activity === "charity" ? "SD Charity" : "รวมทั้งหมด") +
-        '</p><table><thead class="xb-a"><tr><th>รหัสประจำตัว</th><th>กิจกรรม</th><th>ผู้ได้รับรางวัล</th><th>รางวัล</th></tr></thead><tbody>' +
-        rows.slice(start, start + 10).map(function (r, i) { return '<tr class="xb-row" style="--i:' + i + '"><td class="draw-cell">' + e(drawNumber(r)) + '</td><td>' +
-          (r.activity === "stars" ? "สอยดาว" : "SD Charity") + '</td><td>' + e(fullName(r.person)) +
+      return board("xb-table", "ผู้ได้รับรางวัล", '<table><thead class="xb-a"><tr><th>รหัสประจำตัว</th><th>ผู้ได้รับรางวัล</th><th>รางวัล</th></tr></thead><tbody>' +
+        rows.slice(start, start + 10).map(function (r, i) { return '<tr class="xb-row" style="--i:' + i + '"><td class="draw-cell">' + e(drawNumber(r)) + '</td><td>' + e(fullName(r.person)) +
           '</td><td class="xb-gift">' + e((r.prize || {}).name) + '</td></tr>'; }).join("") +
         '</tbody></table><p class="xb-page xb-a">หน้า ' + (Math.floor(start / 10) + 1) + ' / ' + Math.max(1, Math.ceil(rows.length / 10)) + '</p>');
     }

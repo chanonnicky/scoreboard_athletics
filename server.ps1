@@ -148,6 +148,52 @@ $Lib = {
     return $script:G.State["christmas"]
   }
 
+  # Christmas has ONE roster/prize list (pool key "stars"). Fold every other
+  # activity (the old "charity") into it: roster merged by StudentID (pool entry
+  # wins), prizes appended by id, every result re-tagged. Mirrors server.py.
+  function Merge-XmasActivities($cx) {
+    if (-not $cx -or -not ($cx -is [System.Collections.IDictionary])) { return 0 }
+    $acts = $cx["activities"]
+    if (-not $acts) { return 0 }
+    $extra = @()
+    foreach ($k in @($acts.Keys)) { if ([string]$k -cne "stars") { $extra += [string]$k } }
+    $needRes = $false
+    foreach ($r in @($cx["results"])) { if ($r -and [string]$r["activity"] -cne "stars") { $needRes = $true } }
+    if ($extra.Count -eq 0 -and -not $needRes) { return 0 }
+    $pool = $acts["stars"]
+    if (-not $pool) { $pool = New-Dict; $pool["roster"] = @(); $pool["prizes"] = @(); $acts["stars"] = $pool }
+    # plain foreach, never a pipeline: pipelines wrap items in PSObjects that
+    # JavaScriptSerializer then cannot save (see deleteEvent).
+    $roster = New-Object System.Collections.ArrayList
+    $prizes = New-Object System.Collections.ArrayList
+    foreach ($p in @($pool["roster"])) { if ($p) { [void]$roster.Add($p) } }
+    foreach ($p in @($pool["prizes"])) { if ($p) { [void]$prizes.Add($p) } }
+    $nums = New-Object 'System.Collections.Generic.HashSet[string]'
+    $pids = New-Object 'System.Collections.Generic.HashSet[string]'
+    foreach ($p in $roster) { [void]$nums.Add(([string]$p["number"]).Trim()) }
+    foreach ($p in $prizes) { [void]$pids.Add([string]$p["id"]) }
+    foreach ($k in $extra) {
+      $old = $acts[$k]
+      if ($old) {
+        foreach ($p in @($old["roster"])) {
+          if (-not $p) { continue }
+          $n = ([string]$p["number"]).Trim()
+          if ($n -and $nums.Add($n)) { [void]$roster.Add($p) }
+        }
+        foreach ($p in @($old["prizes"])) {
+          if (-not $p) { continue }
+          if ($pids.Add([string]$p["id"])) { [void]$prizes.Add($p) }
+        }
+      }
+      [void]$acts.Remove($k)
+    }
+    $pool["roster"] = $roster.ToArray()
+    $pool["prizes"] = $prizes.ToArray()
+    foreach ($r in @($cx["results"])) { if ($r) { $r["activity"] = "stars" } }
+    $cx["onair"] = $null
+    return 1
+  }
+
   # profile key set / seed path for a product (settings.app)
   function Get-AppProfileKeys([string]$app) {
     if ($app -eq "christmas") { return $script:G.ChristmasProfileKeys }
@@ -261,6 +307,9 @@ $Lib = {
       [void]$script:G.State.Remove("christmas")
       $changed++
     }
+    $changed += (Merge-XmasActivities $script:G.State["christmas"])
+    $pa = $script:G.State["parkedApp"]
+    if ($pa -and $pa["christmas"]) { $changed += (Merge-XmasActivities $pa["christmas"]["christmas"]) }
     # This file must stay ASCII-only (see CLAUDE.md), so the Thai sport names are
     # built from Unicode code points:  0E1F 0E38 0E15 0E0B 0E2D 0E25 = "futsal" in Thai,
     #                                  0E1F 0E38 0E15 0E1A 0E2D 0E25 = "football" in Thai.
@@ -322,6 +371,8 @@ $Lib = {
       if ($action.StartsWith("xmas") -and [string]$script:G.State["settings"]["app"] -ne "christmas") {
         throw "select Christmas product first"
       }
+      # One shared pool: any activity a (cached/old) client sends lands in it.
+      if ($action.StartsWith("xmas") -and $action -ne "xmasAir" -and $cmd.ContainsKey("activity")) { $cmd["activity"] = "stars" }
       $onair  = $script:G.State["onair"]
 
       switch ($action) {

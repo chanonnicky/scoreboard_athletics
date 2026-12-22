@@ -10,8 +10,12 @@ The same servers now also serve `/christmas/results`, `/christmas/monitor`,
 `/christmas/control`, `/christmas/setup`, and the transparent vMix output
 `/live/christmas`. Christmas is the third `settings.app` product. Its profile keys are `settings`,
 `onair`, and `christmas`; `setApp` parks inactive profiles in `state.parkedApp`.
-Existing top-level Christmas data from earlier builds migrates into that profile. The two activities are
-`stars` and `charity`, each with its own roster and prizes. The operator records
+Existing top-level Christmas data from earlier builds migrates into that profile. There is now **one**
+roster + prize list: the pool key `activities.stars`. The UI has no activity picker anywhere; both
+servers fold any other activity (old `charity`) into it on load (`_xmas_merge_activities` /
+`Merge-XmasActivities`: roster by StudentID, pool wins; prizes by id; results re-tagged) and
+coerce every xmas command's `activity` to `stars` (except `xmasAir`, whose table filter is `all`).
+Live graphics show no activity label. The operator records
 a draw with `xmasSaveResult`; the live operator independently sends `xmasAir`.
 One `christmas.onair` object holds either a winner, a general lower third item,
 or the winners table, so only one Christmas graphic airs at a time. Keep the

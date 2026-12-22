@@ -147,6 +147,10 @@ def load_state():
         profile["christmas"] = STATE.pop("christmas")
         profile["christmas"]["onair"] = None
         changed = True
+    for cx in [STATE.get("christmas")] + [((STATE.get("parkedApp") or {}).get("christmas") or {}).get("christmas")]:
+        if _xmas_merge_activities(cx):
+            print("  [migrate] รวมรายชื่อ/รางวัลคริสต์มาสทุกกิจกรรมเป็นชุดเดียว")
+            changed = True
     # ล้าง id รายการที่ซ้ำกัน (เช่นข้อมูลเก่าที่ import มาก่อนแก้ _new_id)
     # ถ้ามีการแก้ ให้เขียนไฟล์กลับทันที เพื่อไม่ให้ id ซ้ำวนกลับมาอีก
     deduped = dedupe_event_ids(STATE)
@@ -395,6 +399,43 @@ def dedupe_event_ids(state):
     return changed
 
 
+XMAS_POOL = "stars"
+
+
+def _xmas_merge_activities(cx):
+    """Christmas now has ONE roster/prize list. Fold every other activity
+    (e.g. the old "charity") into XMAS_POOL: roster merged by StudentID (the
+    pool's entry wins), prizes appended by id, every result re-tagged."""
+    if not isinstance(cx, dict):
+        return False
+    acts = cx.get("activities") or {}
+    results = cx.get("results") or []
+    extra = [k for k in list(acts) if k != XMAS_POOL]
+    if not extra and all(r.get("activity") == XMAS_POOL for r in results):
+        return False
+    pool = acts.setdefault(XMAS_POOL, {})
+    roster = pool.setdefault("roster", [])
+    prizes = pool.setdefault("prizes", [])
+    nums = {str(p.get("number", "")).strip() for p in roster}
+    pids = {p.get("id") for p in prizes}
+    for key in extra:
+        old = acts.pop(key) or {}
+        for p in old.get("roster") or []:
+            n = str(p.get("number", "")).strip()
+            if n and n not in nums:
+                roster.append(p)
+                nums.add(n)
+        for p in old.get("prizes") or []:
+            if p.get("id") not in pids:
+                prizes.append(p)
+                pids.add(p.get("id"))
+    for r in results:
+        r["activity"] = XMAS_POOL
+    cx["activities"] = acts
+    cx["onair"] = None
+    return True
+
+
 def apply_command(cmd):
     action = cmd.get("action")
     with _state_lock:
@@ -404,6 +445,9 @@ def apply_command(cmd):
             if STATE.get("settings", {}).get("app") != "christmas":
                 raise ValueError("select Christmas product first")
             x = STATE.setdefault("christmas", {"activities": {}, "results": [], "items": [], "onair": None})
+            # One shared pool: any activity a (cached/old) client sends lands in it.
+            if action != "xmasAir" and "activity" in cmd:
+                cmd["activity"] = XMAS_POOL
             activities = x.setdefault("activities", {})
             results = x.setdefault("results", [])
             if action == "xmasSetActivity":
